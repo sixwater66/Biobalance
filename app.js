@@ -16,7 +16,7 @@ const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" st
 const routes = {
   home: ['首页', 'home'], goals: ['目标设置', 'target'], conditions: ['条件反馈', 'sliders'],
   execution: ['执行过程', 'pulse'], history: ['效果记录', 'chart'],
-  exception: ['异常处理', 'help'], privacy: ['数据与隐私', 'shield']
+  exception: ['异常处理', 'help'], privacy: ['数据与隐私', 'shield'], portrait: ['肠道生态画像', 'leaf']
 };
 const levels = [
   ['基础维持', '延续当前观察节奏，关注指标的持续变化。', 'leaf'],
@@ -174,6 +174,7 @@ function home(view) {
       <div class="actions">${state.stage === 'idle' && !ended() && !state.reviewStopped ? button('enter','授权并开始监测','primary') :
         state.stage === 'monitor' ? link('goals','设置调节目标','primary') + button('discomfort','报告身体不适') :
         ended() || state.reviewStopped ? link('history','查看效果记录') : continueLink()}</div></div></section>
+    <div class="chart-card">${link('portrait','探索肠道生态画像')}</div>
     ${state.reviewStopped ? '<div class="strip">专业复核已结束，本轮停止在待机状态。</div>' : ''}
     ${state.stage === 'monitor' ? '<details class="strip scenario"><summary>体验监测数据不足</summary>' + button('missing','模拟数据不足') + '</details>' : ''}
     `;
@@ -322,7 +323,8 @@ function exception(view) {
     </div>`;
 }
 const designer = mountDesigner(main);
-const views = { home, goals, conditions, execution, history, exception, privacy };
+const portrait = mountPortrait(main, render);
+const views = { home, goals, conditions, execution, history, exception, privacy, portrait: portrait.view };
 function render() {
   const [hash, view] = location.hash.slice(1).split('/');
   const aliases = { help: 'exception', blueprint: statePages[state.stage] };

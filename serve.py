@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent
 DESIGN = ROOT / "design.json"
 MAX_BYTES = 8 * 1024 * 1024
 ASSETS = {"index.html", "style.css", "app.js", "blueprint.js", "microbiome.webp",
-          "designer.css", "designer.js", "design.json"}
+          "designer.css", "designer.js", "portrait.js", "portrait-data.js", "portrait-art.js", "portrait.css", "design.json"}
 
 
 class Handler(SimpleHTTPRequestHandler):
