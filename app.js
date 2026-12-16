@@ -150,8 +150,25 @@ function chart(kind, days) {
 function ecosystem() {
   return card('原有菌群生态', state.access.ecosystem ? `<div class="eco"><div class="ring" aria-label="生态状态稳定"><span>稳定</span></div><ul><li><span>核心菌群</span><b>48%</b></li><li><span>协同菌群</span><b>30%</b></li><li><span>其他菌群</span><b>22%</b></li></ul></div>${muted('概念场景中的菌群比例与生态概况。')}` : accessMessage('微生态示例'));
 }
-function home() {
-  return head('状态仪表板', '查看身体指标、菌群生态与当前调节进度。', `<span class="timestamp">${icon('clock')}样本更新时间 · 2037/05/24 09:00</span>`) + `
+function subnav(route, current, views) {
+  return `<nav class="view-nav" aria-label="页面标签">${views.map(([key, label], index) =>
+    `<a href="#${route}${index ? '/' + key : ''}" ${current === key ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
+}
+function home(view) {
+  const current = ['metrics', 'trends'].includes(view) ? view : 'overview';
+  const intro = head('状态仪表板', '查看身体指标、菌群生态与当前调节进度。') +
+    subnav('home', current, [['overview','总览'],['metrics','状态指标'],['trends','趋势与来源']]);
+  const sample = `<span class="timestamp">${icon('clock')}样本更新时间 · 2037/05/24 09:00</span>`;
+  if (current === 'trends') return intro + `
+    ${sample}
+    <div class="two chart-card">${card('近 7 天代谢趋势', state.access.metrics ? chart('metabolism',7) : accessMessage('身体指标'))}${ecosystem()}</div>
+    <div class="strip">数据来源 · 2037 虚构场景样本，包括概念胶囊读数、身体反馈和模拟菌群观察。</div>`;
+  if (current === 'metrics') return intro + `
+    <div class="section-head"><h2>身体指标与运行状态</h2><span class="muted" data-design-text>2037 场景样本</span></div>
+    <div class="metrics">${state.access.metrics ? metric('pulse','代谢活跃度','75','/ 100','相较样本首日上升 21 点','趋势上升') + metric('heart','消化状态','平稳','','来自模拟日常反馈','观察中','blue') : metric('pulse','身体关键指标','未授权','','在隐私页管理访问范围','已隐藏')}
+    ${metric('leaf','工程菌运行状态', state.access.ecosystem ? (state.stage === 'intervention' ? '模拟运行' : '待机') : '未授权','', '2037 场景中的运行状态', state.access.ecosystem ? '概念模拟' : '已隐藏')}
+    ${metric('sliders','当前调节档位', ended() ? '已退出' : activeLevel(),'','可在目标设置中重新选择',stageName(),'amber')}</div>`;
+  return intro + `
     <section class="hero"><img class="hero-image" src="microbiome.webp" alt=""><div class="hero-copy">${tag('●  '+stageName())}
       <h2>${ended() ? '模拟服务已退出' : '你的微生态概览'}</h2><p>${ended() ? '历史记录仍可在本机查看。' : '当前档位为'+activeLevel()+'。可以查看调节条件，或提出新的档位请求。'}</p>
       <div class="actions">${state.stage === 'idle' && !ended() && !state.reviewStopped ? button('enter','授权并开始监测','primary') :
@@ -159,12 +176,7 @@ function home() {
         ended() || state.reviewStopped ? link('history','查看效果记录') : continueLink()}</div></div></section>
     ${state.reviewStopped ? '<div class="strip">专业复核已结束，本轮停止在待机状态。</div>' : ''}
     ${state.stage === 'monitor' ? '<details class="strip scenario"><summary>体验监测数据不足</summary>' + button('missing','模拟数据不足') + '</details>' : ''}
-    <div class="section-head"><h2>身体指标与运行状态</h2><span class="muted" data-design-text>2037 场景样本</span></div>
-    <div class="metrics">${state.access.metrics ? metric('pulse','代谢活跃度','75','/ 100','相较样本首日上升 21 点','趋势上升') + metric('heart','消化状态','平稳','','来自模拟日常反馈','观察中','blue') : metric('pulse','身体关键指标','未授权','','在隐私页管理访问范围','已隐藏')}
-    ${metric('leaf','工程菌运行状态', state.access.ecosystem ? (state.stage === 'intervention' ? '模拟运行' : '待机') : '未授权','', '2037 场景中的运行状态', state.access.ecosystem ? '概念模拟' : '已隐藏')}
-    ${metric('sliders','当前调节档位', ended() ? '已退出' : activeLevel(),'','可在目标设置中重新选择',stageName(),'amber')}</div>
-    <div class="two chart-card">${card('近 7 天代谢趋势', state.access.metrics ? chart('metabolism',7) : accessMessage('身体指标'))}${ecosystem()}</div>
-    <div class="strip">数据来源 · 2037 虚构场景样本，包括概念胶囊读数、身体反馈和模拟菌群观察。</div>`;
+    `;
 }
 function continueLink() {
   const route = ended() ? 'exception' : statePages[state.stage];
@@ -173,14 +185,14 @@ function continueLink() {
 function waiting(title, description) {
   return head(title, description) + card('当前状态 · ' + stageName(), muted(stages[state.stage][1]) + continueLink());
 }
-function branchNotice() {
+function branchNotice(showSupport = true) {
   const branch = state.branch ?? (state.stage === 'paused' ? { key: state.reason === '数据不足' ? 'missing' : 'pause' } : null);
   const details = branches[branch?.key];
   if (!details) return '';
   const [title, message, system, professional] = details;
   const path = branch.origin ? `${stages[branch.origin][0]} → ${branch.key === 'exit' ? '待机' : branch.key === 'range' ? '分析' : '暂停'}` : stageName();
   return `<section class="card incident"><div class="split"><h2>${title}</h2>${tag(path,'amber')}</div>
-    <p>${message}</p><dl class="incident-details"><dt>系统处理</dt><dd>${system}</dd><dt>专业支持</dt><dd>${professional}</dd></dl></section>`;
+    <p>${message}</p>${showSupport ? `<dl class="incident-details"><dt>系统处理</dt><dd>${system}</dd><dt>专业支持</dt><dd>${professional}</dd></dl>` : ''}</section>`;
 }
 const canRenegotiate = () => state.stage === 'paused' && state.branch?.key === 'risk' &&
   state.branch.origin === 'conditions' && state.pending !== null && authorized();
@@ -194,12 +206,17 @@ function goalForm() {
       <button type="button" data-goal-result="risk">模拟生态负担偏高</button>
     </div></details></form>`;
 }
-function goals() {
+function goals(view) {
   const title = '目标设置';
   if (ended() || (!['monitor','analysis','conditions'].includes(state.stage) && !canRenegotiate())) return waiting(title,'设置本轮模拟调节目标。');
   const range = state.stage === 'analysis' && state.branch?.key === 'range';
   const form = state.stage === 'monitor' || range || ((state.stage === 'conditions' || canRenegotiate()) && state.pending > 0);
-  return head(title,'选择代谢模式并查看分析结果。实际热量消耗无法预先确定。', tag('分析')) + `<div class="stack">
+  const guide = view === 'guide';
+  const intro = head(title,'选择代谢模式并查看分析结果。实际热量消耗无法预先确定。', tag('分析')) +
+    subnav('goals', guide ? 'guide' : 'request', [['request','本轮请求'],['guide','模式说明']]);
+  if (guide) return intro + `<div class="stack">${levels.map(([name, description]) =>
+    card(name, muted(description))).join('')}</div>`;
+  return intro + `<div class="stack">
     ${range || canRenegotiate() ? branchNotice() : ''}
     ${form ? goalForm() : ''}
     ${range ? card('可选处理', `<div class="actions">${button('keep','维持原方案')}${button('review','申请专业复核')}</div><details class="scenario"><summary>查看预设范围</summary>${muted('本轮预设范围为基础维持或温和调节。')}</details>`) : ''}
@@ -208,24 +225,39 @@ function goals() {
       <details class="scenario"><summary>体验其他分析结果</summary><div class="actions">${button('missing','模拟数据不足')}${button('risk','模拟生态负担偏高')}</div></details>`) : ''}
     </div>`;
 }
-function conditions() {
+function conditions(view) {
   if (state.stage !== 'conditions') return waiting('条件反馈','协商本轮模拟调节条件。');
   const feedback = [
-    ['工作原料','输入完整','模拟样本已具备本轮分析所需的记录。','leaf'],
-    ['局部环境','近期平稳','近期模拟环境读数处于本轮观察范围。','pulse'],
-    ['生态负担','可继续观察','示例菌群稳定度为 78 / 100。','shield']
+    ['ingredients','工作原料','输入完整','模拟样本已具备本轮分析所需的记录。','leaf'],
+    ['environment','局部环境','近期平稳','近期模拟环境读数处于本轮观察范围。','pulse'],
+    ['impact','生态负担','可继续观察','示例菌群稳定度为 78 / 100。','shield']
   ];
-  return head('条件反馈','查看三类反馈，决定是否确认本轮模拟调节。',tag('条件确认')) +
-    `<div class="stack"><div class="three">${feedback.map(([name,value,description,symbol]) => card(name,
-      `<div class="metric-top"><span class="symbol">${icon(symbol)}</span>${tag(value)}</div>${muted(description)}`)).join('')}</div>
-    ${card('待确认 · ' + levels[state.pending][0], `<div class="actions">${button('confirm','接受条件','primary')}${state.pending > 0 ? link('goals','降低目标') : ''}${button('keep','维持原方案')}${button('review','申请专业复核')}</div>`)}
-    <details class="card scenario"><summary>体验生态负担偏高</summary>${button('risk','模拟生态负担偏高')}</details></div>`;
+  const detail = feedback.find(([key]) => key === view);
+  const intro = head('条件反馈','查看分析结果，选择如何继续。',tag('条件确认')) +
+    subnav('conditions', detail?.[0] ?? 'overview', [['overview','总览'], ...feedback.map(([key, name]) => [key, name])]);
+  if (detail) {
+    const [key, name, value, description, symbol] = detail;
+    return intro + card(name, `<div class="metric-top"><span class="symbol">${icon(symbol)}</span>${tag(value)}</div>${muted(description)}
+      ${key === 'impact' ? `<details class="scenario"><summary>体验生态负担偏高</summary>${button('risk','模拟生态负担偏高')}</details>` : ''}`);
+  }
+  return intro + `<div class="stack">
+    ${card('待确认 · ' + levels[state.pending][0], muted('模拟样本已完成三项条件分析。') +
+      `<ul class="detail-list">${feedback.map(([key,name,value]) =>
+        `<li><a href="#conditions/${key}"><span>${name}</span><span>${tag(value)}${icon('arrow')}</span></a></li>`).join('')}</ul>` +
+      `<div class="actions">${button('confirm','接受条件','primary')}${state.pending > 0 ? link('goals','降低目标') : ''}${button('keep','维持原方案')}${button('review','申请专业复核')}</div>`)}
+    </div>`;
 }
-function execution() {
+function execution(view) {
   const running = state.stage === 'intervention';
-  return head('执行过程','查看本轮模拟指令与执行回执。',tag(running ? '干预' : stageName())) + `<div class="stack">
-    ${state.receipt ? `<div class="two">${card('模拟指令', muted('已确认档位 · ' + levels[state.receipt.level][0]) + muted('执行范围 · 本轮网页情境演示'))}
-      ${card('执行回执', tag(state.receipt.status) + muted('状态更新时间 · ' + state.receipt.time))}</div>` : card('暂无执行回执',muted('确认条件后，本轮的模拟指令与回执会显示在这里。'))}
+  const current = view === 'receipt' ? 'receipt' : 'overview';
+  const intro = head('执行过程','查看本轮模拟调节。',tag(running ? '干预' : stageName())) +
+    subnav('execution', current, [['overview','执行概览'],['receipt','执行回执']]);
+  if (current === 'receipt') return intro + (state.receipt ?
+    card('执行回执', muted('仅记录模拟指令的处理情况。') + tag(state.receipt.status) + muted('状态更新时间 · ' + state.receipt.time)) :
+    card('暂无执行回执',muted('确认条件后，本轮的回执会显示在这里。')));
+  return intro + `<div class="stack">
+    ${state.receipt ? card('模拟指令', muted('已确认档位 · ' + levels[state.receipt.level][0]) + muted('执行范围 · 本轮网页情境演示')) :
+      card('等待调节',muted('确认条件后可查看模拟指令。'))}
     ${running ? `<div class="actions">${button('complete','完成本轮，查看效果','primary')}${button('pause','暂停调节')}${button('discomfort','报告身体不适','danger')}</div>` : continueLink()}</div>`;
 }
 function timeline(events, empty) {
@@ -241,24 +273,33 @@ function decisionLog() {
       <dt>触发事件</dt><dd>${decision.event}</dd><dt>触发主体</dt><dd>${decision.actor}</dd>
       <dt>变更原因</dt><dd>${decision.reason}</dd></dl></li>`).join('')}</ol>`;
 }
-function history() {
-  const allowed = series === 'metabolism' ? state.access.metrics : state.access.ecosystem;
-  return head('效果记录','查看菌群与身体变化，回顾本轮执行及观察记录。',state.stage === 'evaluation' ? tag('效果评估') : '') + `
-    ${state.stage === 'evaluation' ? `<div class="card evaluation-actions"><h2>本轮模拟反馈</h2>${muted('模拟执行已完成。可查看下方两类趋势，再记录本轮观察结果。')}<div class="actions">${button('stable','状态稳定，返回监测','primary')}${button('risk','模拟发现生态异常')}${button('discomfort','报告身体不适')}</div></div>` : ''}
-    ${card('实际效果', muted('本次体验没有实际测量结果。下方图表为 2037 情境样本，执行回执只记录模拟指令的处理情况。'))}
-    <section class="card chart-card"><div class="split">${segment('series',[['metabolism','身体与代谢趋势'],['ecosystem','菌群变化']],series)}${segment('period',[[7,'近 7 天'],[30,'近 30 天'],[90,'近 3 个月']],period)}</div>
-    ${allowed ? chart(series,period) : accessMessage(series === 'metabolism' ? '身体指标' : '微生态示例')}</section>
-    <div class="two chart-card">${card('执行与观察时间线', timeline(state.events.filter(event => event.type === '调节'), '暂无调节记录。'))}${card('阶段观察', muted('趋势图展示 2037 年情境样本。你在本机做的调节操作会即时出现在时间线上。'))}</div>
-    <div class="chart-card">${card('共生决策记录', decisionLog())}</div>`;
+function history(view) {
+  const current = ['trends','decisions'].includes(view) ? view : 'overview';
+  const intro = head('效果记录','回顾本轮观察和模拟调节记录。',state.stage === 'evaluation' ? tag('效果评估') : '') +
+    subnav('history', current, [['overview','本轮概览'],['trends','观察趋势'],['decisions','决策记录']]);
+  if (current === 'decisions') return intro + `<div class="stack">
+    ${card('共生决策记录', decisionLog())}
+    <details class="card"><summary>执行与观察时间线</summary>${timeline(state.events.filter(event => event.type === '调节'), '暂无调节记录。')}</details></div>`;
+  if (current === 'trends') {
+    const allowed = series === 'metabolism' ? state.access.metrics : state.access.ecosystem;
+    return intro + `<section class="card"><div class="split">${segment('series',[['metabolism','身体与代谢趋势'],['ecosystem','菌群变化']],series)}${segment('period',[[7,'近 7 天'],[30,'近 30 天'],[90,'近 3 个月']],period)}</div>
+      ${allowed ? chart(series,period) : accessMessage(series === 'metabolism' ? '身体指标' : '微生态示例')}</section>`;
+  }
+  return intro + `<div class="stack">
+    ${card('实际效果', muted('本次没有实测结果。趋势图使用 2037 情境样本。') + link('history/trends','查看模拟趋势'))}
+    ${state.stage === 'evaluation' ? card('本轮模拟反馈', `<div class="actions">${button('stable','状态稳定，返回监测','primary')}${button('risk','模拟发现生态异常')}${button('discomfort','报告身体不适')}</div>`) : ''}</div>`;
 }
-function privacy() {
-  return head('数据与隐私管理','查看数据范围、共享对象和授权记录。') + `
-    <div class="two"><div class="stack">${card('数据授权范围', scopes.map(([key,name,desc]) => `<label class="split list-row"><span><strong>${name}</strong><br><span class="muted">${desc}</span></span><input type="checkbox" class="switch" data-scope="${key}" aria-label="${name}" ${state.access[key] ? 'checked' : ''} ${ended() ? 'disabled' : ''}></label>`).join('') + (ended() ? '' : button('revoke','撤回全部授权','danger')))}
-    ${card('数据共享对象', muted(state.access.review ? '已授权故事中的专业人员查看评估摘要。演示数据保存在当前浏览器。' : '当前限本机演示查看。专业评估摘要共享未启用。'))}</div>
-    <div class="stack">${card('授权记录',timeline(state.events.filter(event => event.type === '授权'),'暂无授权记录。'))}
-    ${card('服务管理', muted('当前服务状态 · ' + stageName()) + (ended() ? '' : `<div class="actions">${from('pause') ? button('pause','暂停调节') : ''}${button('exit','退出服务','danger')}</div>`))}</div></div>`;
+function privacy(view) {
+  const current = ['records','service'].includes(view) ? view : 'permissions';
+  const intro = head('数据与隐私管理','管理授权范围、授权记录和服务状态。') +
+    subnav('privacy', current, [['permissions','数据授权'],['records','授权记录'],['service','服务管理']]);
+  if (current === 'records') return intro + card('授权记录',timeline(state.events.filter(event => event.type === '授权'),'暂无授权记录。'));
+  if (current === 'service') return intro + card('服务管理', muted('当前服务状态 · ' + stageName()) + (ended() ? '' :
+    `<div class="actions">${from('pause') ? button('pause','暂停调节') : ''}${button('exit','退出服务','danger')}</div>`));
+  return intro + `<div class="stack">${card('数据授权范围', scopes.map(([key,name,desc]) => `<label class="split list-row"><span><strong>${name}</strong><br><span class="muted">${desc}</span></span><input type="checkbox" class="switch" data-scope="${key}" aria-label="${name}" ${state.access[key] ? 'checked' : ''} ${ended() ? 'disabled' : ''}></label>`).join('') + (ended() ? '' : button('revoke','撤回全部授权','danger')))}
+    <details class="card"><summary>数据共享对象</summary>${muted(state.access.review ? '已授权故事中的专业人员查看评估摘要。演示数据保存在当前浏览器。' : '当前限本机演示查看。专业评估摘要共享未启用。')}</details></div>`;
 }
-function exception() {
+function exception(view) {
   if (!['paused','review'].includes(state.stage) && !ended()) return waiting('当前流程','异常处理会在触发相应情况后开放。');
   const outcome = state.reviewOutcome;
   const refill = (state.branch?.key === 'missing' || state.reason === '数据不足') && authorized();
@@ -269,21 +310,26 @@ function exception() {
     (refill ? button('refill',state.pending === null ? '补充数据并恢复监测' : '补充监测并重新分析','primary') : '') +
       (canRenegotiate() && state.pending > 0 ? link('goals','降低目标，重新协商') : '') +
       (refill || canRenegotiate() ? button('keep','维持原方案') : '') + button('review','申请专业复核', refill ? '' : 'primary');
-  return head('异常处理','查看当前原因、补充信息或申请专业复核。',tag(stageName(),'amber')) +
-    `<div class="stack">${branchNotice()}
-    ${state.stage === 'review' ? card('模拟复核意见', muted(outcome || '已进入专业复核。下方操作用于体验不同复核结果。')) : ''}
-    ${card(ended() ? '后续照护' : '下一步', `<div class="actions">${options}${state.receipt ? link('execution','查看执行回执') : ''}</div>`)}
+  const details = view === 'details';
+  const intro = head('异常处理','查看当前原因和后续选项。',tag(stageName(),'amber')) +
+    subnav('exception', details ? 'details' : 'actions', [['actions','处理进度'],['details','原因与支持']]);
+  if (details) return intro + `<div class="stack">${branchNotice() || card('专业复核', muted('复核用于检查当前条件与后续选项。'))}
     <div class="strip">暂停只阻止新增模拟指令。授权状态、模拟调节和体内生物状态各自独立。${ended() || state.branch?.key === 'discomfort' ? ' 现实中如有不适，请联系医疗专业人员。' : ''}</div></div>`;
+  return intro +
+    `<div class="stack">${branchNotice(false)}
+    ${state.stage === 'review' ? card('模拟复核意见', muted(outcome || '已进入专业复核。下方操作用于体验不同复核结果。')) : ''}
+    ${card(ended() ? '后续照护' : '下一步', `<div class="actions">${options}${state.receipt ? link('execution/receipt','查看执行回执') : ''}</div>`)}
+    </div>`;
 }
 const designer = mountDesigner(main);
 const views = { home, goals, conditions, execution, history, exception, privacy };
 function render() {
-  const hash = location.hash.slice(1);
+  const [hash, view] = location.hash.slice(1).split('/');
   const aliases = { help: 'exception', blueprint: statePages[state.stage] };
   const route = Object.hasOwn(routes, hash) ? hash : (Object.hasOwn(aliases, hash) ? aliases[hash] : 'home');
   document.querySelector('#crumb').textContent = routes[route][0];
   document.querySelector('#nav').innerHTML = Object.entries(routes).filter(([key]) => key !== 'exception' || ['paused','review'].includes(state.stage) || ended()).map(([key,[name,symbol]]) => `<a href="#${key}" ${route === key ? 'aria-current="page"' : ''}>${icon(symbol)}${name}</a>`).join('');
-  main.innerHTML = views[route]();
+  main.innerHTML = views[route](view);
   designer.render(route);
 }
 function revoke() {

@@ -458,7 +458,7 @@ return function mountDesigner(main) {
     }
   });
   main.addEventListener('click', event => {
-    if (!active) return;
+    if (!active || event.target.closest('.view-nav a')) return;
     event.stopImmediatePropagation();
     if (editing && editing.span.contains(event.target)) return;
     event.preventDefault();
