@@ -5,3 +5,4 @@
 .designer-layers [data-layer-status]{font-size:12px;color:var(--muted)}.designer-text-fields{display:grid;gap:10px;max-height:50vh;overflow:auto;margin:12px 0}.designer-text-fields label{display:grid;gap:4px;font-size:13px}.designer-text-fields textarea{min-height:54px}
 #main{isolation:isolate}
 .mode-switch{padding:0;gap:var(--s1)}.mode-switch button{min-height:var(--nav-height);padding-inline:var(--s1)}.designer{padding:var(--s1) var(--s2)}.designer-row,.designer-fields,.designer-actions{gap:var(--s1)}.designer button,.designer .button{min-height:32px;padding:0 var(--s1)}.designer-status{margin-top:var(--s1)}
+.designing [data-design-key]{cursor:crosshair}.designing [data-design-key]:hover{outline:1px dashed #5271ad;outline-offset:1px}.designing [contenteditable]{cursor:text;outline:2px solid #5271ad}.designer [data-command=interact][aria-pressed=true]{background:var(--soft);color:var(--olive)}.designer [data-design-picker]{max-width:min(260px,65vw)}

@@ -131,7 +131,7 @@ const mountPortrait = (() => {
     function selectedInfo() {
       const food = foodById[selected];
       if (!food) return '<p class="ecology-muted">填写饮食频率或抗生素使用信息后，可探索对应模型。</p>';
-      return `<section class="ecology-info">
+      return `<section class="ecology-info" data-design-scope="food-${food.id}">
         <div class="ecology-info-title">${ecologyArt(food.id)}<div><h2>${food.name}</h2><p>${food.category}${food === capsule ? ' · ' + answer('antibiotic') : ' · ' + answer('diet-' + food.id)}</p></div></div>
         <dl><div><dt>主要相关成分</dt><dd>${food.components}</dd></div><div><dt>与肠道微生物的关系</dt><dd>${food.relation}</dd></div>
         <div><dt>潜在代谢影响</dt><dd>${food.effect}</dd></div></dl>
@@ -195,7 +195,7 @@ const mountPortrait = (() => {
 
     function view() {
       const screens = {intro,survey,profile,next:nextScreen};
-      return `<section class="ecology"><div class="ecology-shell">${screens[screen]()}</div></section>`;
+      return `<section class="ecology" data-design-scope="${screen === 'survey' ? 'survey-' + pageIndex : screen}"><div class="ecology-shell">${screens[screen]()}</div></section>`;
     }
 
     function draw(focus) {
@@ -223,7 +223,10 @@ const mountPortrait = (() => {
       const bmiOutput = main.querySelector('#ecology-bmi');
       if (bmiOutput) bmiOutput.value = bmi(answers);
       const warning = main.querySelector('[data-ecology-warning]');
-      if (warning) warning.innerHTML = warningMarkup();
+      if (warning) {
+        warning.innerHTML = warningMarkup();
+        warning.dispatchEvent(new Event('bio-design-content', { bubbles:true }));
+      }
       persist();
     }
 
@@ -243,7 +246,9 @@ const mountPortrait = (() => {
         selected = piece;
         main.querySelectorAll('[data-ecology-piece]').forEach(button =>
           button.setAttribute('aria-pressed', String(button.dataset.ecologyPiece === piece)));
-        main.querySelector('[data-ecology-info]').innerHTML = selectedInfo();
+        const info = main.querySelector('[data-ecology-info]');
+        info.innerHTML = selectedInfo();
+        info.dispatchEvent(new Event('bio-design-content', { bubbles:true }));
         return;
       }
       if (transit || action === 'restore') {

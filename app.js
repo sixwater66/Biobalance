@@ -109,6 +109,7 @@ function transition(event, input = {}, apply = () => {}) {
 function notice(message) {
   const element = document.querySelector('#notice');
   element.textContent = message;
+  designer.scan(element);
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { element.textContent = ''; }, 3500);
 }
@@ -332,7 +333,7 @@ function render() {
   document.querySelector('#crumb').textContent = routes[route][0];
   document.querySelector('#nav').innerHTML = Object.entries(routes).filter(([key]) => key !== 'exception' || ['paused','review'].includes(state.stage) || ended()).map(([key,[name,symbol]]) => `<a href="#${key}" ${route === key ? 'aria-current="page"' : ''}>${icon(symbol)}${name}</a>`).join('');
   main.innerHTML = views[route](view);
-  designer.render(route);
+  designer.render(route, view);
 }
 function revoke() {
   for (const [key] of scopes) state.access[key] = false;
@@ -452,6 +453,7 @@ function ask(title, description, confirm) {
     dialog.close();
     confirm();
   });
+  designer.scan(dialog);
   dialog.showModal();
 }
 function isBackdrop(event) {

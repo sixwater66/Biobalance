@@ -2,7 +2,7 @@ const mountDesigner = (() => {
 const designPath = new URL('./design.json', document.currentScript.src);
 const storageKey = 'biobalance-design-v1';
 const blocks = '.page-head, .hero, .card, .strip, .section-head, .chart';
-const copy = '[data-design-text], h1, h2, .hero-copy p, .page-head p, .card p, .metric-name, summary, .button, button';
+const legacyCopy = '[data-design-text], h1, h2, .hero-copy p, .page-head p, .card p, .metric-name, summary, .button, button';
 const dimensions = {
   width: [32, 2400], height: [20, 2400], padding: [0, 160],
   marginTop: [0, 160], borderRadius: [0, 100], fontSize: [9, 96]
@@ -16,6 +16,8 @@ const layerActions = {
 };
 const componentTypes = { card: '信息卡片', text: '文本块', divider: '分隔线' };
 const componentKey = /^[a-z]+:component:[a-z0-9-]{1,64}$/;
+const appSections = ['.sidebar', 'header', 'footer', '#dialog', '#notice'];
+const nonVisual = 'defs, clipPath, mask, pattern, linearGradient, radialGradient, title, desc, script, style, template';
 const protectedControls = 'button, a, input, select, textarea, form, summary, details';
 
 function componentElement(component) {
@@ -55,6 +57,12 @@ function cleanDesign(raw) {
       if (/^#[0-9a-f]{6}$/i.test(item[property])) patch[property] = item[property];
     }
     if (typeof item.text === 'string') patch.text = item.text.slice(0, 2000);
+    for (const field of ['placeholder','alt']) {
+      if (typeof item[field] === 'string') patch[field] = item[field].slice(0, 2000);
+    }
+    if (Array.isArray(item.textParts)) {
+      patch.textParts = item.textParts.slice(0, 32).map(part => typeof part === 'string' ? part.slice(0, 2000) : null);
+    }
     if (typeof item.image === 'string' && item.image.length < 1800000 &&
         /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(item.image)) patch.image = item.image;
     if (['cover', 'contain'].includes(item.fill)) patch.fill = item.fill;
@@ -94,6 +102,8 @@ return function mountDesigner(main) {
     <button type="button" data-command="edit-component-text">编辑组件文字</button>
     ${Object.entries(layerActions).map(([command, [label]]) => `<button type="button" data-command="${command}">${label}</button>`).join('')}
     <span data-layer-status></span>
+    <button type="button" data-command="interact" aria-pressed="false">操作页面</button>
+    <label>选取元素 <select data-design-picker aria-label="选取元素"></select></label>
   </div><fieldset disabled><div class="designer-fields">
     <label>文字 <input type="color" data-property="color"></label>
     <label>底色 <input type="color" data-property="backgroundColor"></label>
@@ -101,7 +111,7 @@ return function mountDesigner(main) {
     <label>内边距 <input type="number" data-property="padding" min="0" max="160"></label>
     <label>上间距 <input type="number" data-property="marginTop" min="0" max="160"></label>
     <label>圆角 <input type="number" data-property="borderRadius" min="0" max="100"></label>
-    <label class="button upload">背景图片<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="背景图片"></label>
+    <label class="button upload"><span data-image-label>背景图片</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="背景图片"></label>
     <label>填充 <select data-property="fill"><option value="cover">铺满</option><option value="contain">完整显示</option></select></label>
     <button type="button" data-command="clear-image">移除背景图</button>
     <button type="button" data-command="reset">还原所选</button>
@@ -139,6 +149,7 @@ return function mountDesigner(main) {
   let saved = localDesign() ?? cleanDesign(null);
   let draft = saved;
   let active = false;
+  let interacting = false;
   let route = '';
   let selection = '';
   let targets = new Map();
@@ -155,7 +166,7 @@ return function mountDesigner(main) {
 
   const selected = () => targets.get(selection);
   const removable = target => target?.removable || Boolean(target?.component);
-  const pageEntry = key => key.startsWith(route + ':');
+  const pageEntry = key => key.startsWith(route + ':') || key.startsWith('global:');
   function syncComponents(design) {
     const entries = Object.entries(design).filter(([key, patch]) => pageEntry(key) && patch.component);
     const signature = JSON.stringify(entries.map(([key, patch]) => [key, patch.component]));
@@ -173,18 +184,24 @@ return function mountDesigner(main) {
     }
   }
 
-  function registerTarget(element, key, label, component) {
-    const isBlock = element === main || element.matches(blocks) || element.classList.contains('design-component');
-    const nodes = [...element.childNodes].filter(node => node.nodeType === Node.TEXT_NODE);
-    const textNode = !isBlock && nodes.length === 1 ? nodes[0] : null;
+  function registerTarget(element, key, label, component, previous) {
+    const isBlock = element === main || element.matches(`${blocks}, section, article, nav, aside, header, footer, fieldset, figure, dialog, img, svg, video`) ||
+      element.classList.contains('design-component');
+    const nodes = [...element.childNodes].filter(node => node.nodeType === Node.TEXT_NODE &&
+      (node.textContent.trim() || component && !isBlock));
+    const textNode = nodes.length === 1 ? nodes[0] : null;
+    const attributes = {};
+    if (element.matches('input:not([type=radio],[type=checkbox],[type=range]),textarea')) attributes.placeholder = element.getAttribute('placeholder');
+    if (element.matches('img')) attributes.alt = element.getAttribute('alt');
     element.dataset.designKey = key;
     targets.set(key, { key, element, label, textNode, component, isBlock, originalText: textNode?.textContent,
-      originalStyle: element.getAttribute('style'),
+      nodes, originalParts: nodes.map(node => node.textContent), attributes, originalSource: element.getAttribute('src'),
+      originalStyle: previous ? previous.originalStyle : element.getAttribute('style'),
       removable: element !== main && element.matches('.card,.strip,.section-head,.chart') &&
         !element.matches(protectedControls) && !element.querySelector(protectedControls) });
   }
   function apply(target, patch = {}) {
-    const { element, originalStyle, textNode, originalText } = target;
+    const { element, originalStyle, nodes, originalParts, attributes, originalSource } = target;
     element.classList.toggle('design-removed', target.removable && patch.removed === true);
     if (originalStyle === null) element.removeAttribute('style');
     else element.setAttribute('style', originalStyle);
@@ -207,8 +224,20 @@ return function mountDesigner(main) {
     for (const property of colors) {
       if (patch[property]) element.style[property] = patch[property];
     }
-    element.classList.toggle('design-image', Boolean(patch.image));
-    if (patch.image) {
+    if (element instanceof SVGElement && patch.color) {
+      const paint = element.getAttribute('stroke') === 'currentColor' || element.getAttribute('fill') === 'none' ? 'stroke' : 'fill';
+      element.style[paint] = patch.color;
+    }
+    const image = element instanceof HTMLImageElement;
+    element.classList.toggle('design-image', Boolean(patch.image && !image));
+    if (image) {
+      const source = patch.image ?? originalSource;
+      if (source !== element.getAttribute('src')) {
+        if (source === null) element.removeAttribute('src');
+        else element.setAttribute('src', source);
+      }
+      if (patch.fill) element.style.objectFit = patch.fill;
+    } else if (patch.image) {
       element.style.backgroundImage = `url("${patch.image}")`;
       element.style.backgroundSize = patch.fill ?? 'cover';
     }
@@ -216,7 +245,17 @@ return function mountDesigner(main) {
       if (getComputedStyle(element).position === 'static') element.style.position = 'relative';
       element.style.zIndex = String(patch.layer + 1);
     }
-    if (textNode && editing?.target !== target) textNode.textContent = patch.text ?? originalText;
+    if (editing?.target !== target) {
+      nodes.forEach((node, index) => {
+        const value = (nodes.length === 1 ? patch.text : patch.textParts?.[index]) ?? originalParts[index];
+        if (node.textContent !== value) node.textContent = value;
+      });
+    }
+    for (const [name, original] of Object.entries(attributes)) {
+      const value = patch[name] ?? original;
+      if (value === null) element.removeAttribute(name);
+      else if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+    }
   }
 
   function owningBlock(element) {
@@ -253,10 +292,38 @@ return function mountDesigner(main) {
 
   function editableText() {
     const target = selected();
-    if (!target || target.element === main) return [];
-    if (target.textNode) return [target];
-    return [...targets.values()].filter(item => item.textNode && target.element.contains(item.element) &&
-      !item.element.closest('.design-removed'));
+    if (!target) return [];
+    const ownEntries = textEntries(target);
+    if (ownEntries.length) return ownEntries;
+    return [...targets.values()].filter(item => target.element.contains(item.element) &&
+      !item.element.closest('.design-removed')).flatMap(textEntries);
+  }
+
+  function textEntries(target) {
+    const { element, nodes, attributes } = target;
+    const label = element.matches('h1,h2,h3,h4,h5,h6') ? '标题' : element.matches('button,a') ? '按钮或链接文字' : '正文';
+    return [
+      ...nodes.map((node, index) => ({ target, index, label, value: node.textContent })),
+      ...Object.keys(attributes).map(attribute => ({ target, attribute, label: attribute === 'alt' ? '图片替代文字' : '输入提示',
+        value: element.getAttribute(attribute) ?? '' }))
+    ];
+  }
+
+  function writeEntry(next, entry, value) {
+    const { target, index, attribute } = entry;
+    if (!attribute && target.nodes.length === 1) return writeText(next, target, value);
+    const patch = { ...next[target.key] };
+    if (attribute) {
+      if (value === (target.attributes[attribute] ?? '')) delete patch[attribute];
+      else patch[attribute] = value.slice(0, 2000);
+    } else {
+      const parts = [...(patch.textParts ?? [])];
+      parts[index] = value === target.originalParts[index] ? null : value.slice(0, 2000);
+      if (parts.some(part => part != null)) patch.textParts = parts;
+      else delete patch.textParts;
+    }
+    if (Object.keys(patch).length) next[target.key] = patch;
+    else delete next[target.key];
   }
 
   function writeText(next, target, value) {
@@ -284,14 +351,13 @@ return function mountDesigner(main) {
     textTargets = editableText();
     if (!textTargets.length) return;
     textFields.replaceChildren();
-    textTargets.forEach(({ textNode, element }, index) => {
+    textTargets.forEach(({ value, label, target: { element } }, index) => {
       const row = document.createElement('label');
-      const name = element.matches('h1,h2') ? '标题' : element.matches('button,a') ? '按钮文字' : '正文';
-      row.append(name + (textTargets.length > 1 ? ' ' + (index + 1) : ''));
+      row.append(label + (textTargets.length > 1 ? ' ' + (index + 1) : ''));
       const input = document.createElement('textarea');
       input.rows = 2;
       input.maxLength = element.matches('h1,h2') ? 200 : 2000;
-      input.value = textNode.textContent;
+      input.value = value;
       row.append(input);
       textFields.append(row);
     });
@@ -304,7 +370,7 @@ return function mountDesigner(main) {
     const next = { ...draft };
     textFields.querySelectorAll('textarea').forEach((input, index) => {
       const target = textTargets[index];
-      if (input.value !== target.textNode.textContent) writeText(next, target, input.value);
+      if (input.value !== target.value) writeEntry(next, target, input.value);
     });
     textDialog.close();
     commit(next, '组件文字已更新。');
@@ -312,7 +378,7 @@ return function mountDesigner(main) {
 
   function position() {
     const target = selected();
-    if (!active || !target) { outline.hidden = true; return; }
+    if (!active || interacting || !target) { outline.hidden = true; return; }
     const rect = target.element.getBoundingClientRect();
     outline.hidden = !rect.width || !rect.height;
     Object.assign(outline.style, { left: rect.left + 'px', top: rect.top + 'px',
@@ -322,7 +388,11 @@ return function mountDesigner(main) {
   function refresh(message) {
     const design = active ? draft : saved;
     syncComponents(design);
-    for (const [key, target] of targets) apply(target, design[key]);
+    for (const [key, target] of targets) {
+      if (design[key] || target.hasDesign) apply(target, design[key]);
+      target.hasDesign = Boolean(design[key]);
+    }
+    toolbar.querySelector('[data-image-label]').textContent = selected()?.element.matches('img') ? '替换图片' : '背景图片';
     toolbar.querySelector('[data-command=edit-component-text]').disabled = !editableText().length;
     const { siblings, index } = selectionLayers();
     for (const [command, [, destination]] of Object.entries(layerActions)) {
@@ -345,32 +415,111 @@ return function mountDesigner(main) {
       }
     }
     status.textContent = message ?? (selected() ? `已选中：${selected().label}${dirty ? ' · 有未保存修改' : ''}` :
-      '点击页面元素选择，双击编辑文字，拖动边框手柄调整尺寸。');
+      '点击或从列表选取元素。按住 Alt 点击，或打开「操作页面」以使用原有控件。');
+    if (active && !drag) updatePicker();
     position();
   }
 
-  function render(page) {
-    if (page !== route) selection = '';
+  const picker = toolbar.querySelector('[data-design-picker]');
+  let pageContext = '';
+
+  function updatePicker() {
+    const options = [new Option('点击页面，或从这里选择', '')];
+    for (const [key, target] of targets) {
+      const depth = key.split('/').length;
+      options.push(new Option('　'.repeat(Math.min(4, depth - 1)) + target.label, key));
+    }
+    picker.replaceChildren(...options);
+    picker.value = selection;
+  }
+
+  function stablePart(element) {
+    const attributes = ['data-ecology-piece','data-ecology-transit','data-ecology-action','data-action','href','name','value'];
+    const semantic = attributes.map(name => element.getAttribute(name)).filter(value => value !== null).join('|');
+    const parent = element.parentElement;
+    let occurrence = 1;
+    if (parent) {
+      for (const peer of parent.children) {
+        if (peer === element) break;
+        if (peer.localName === element.localName && attributes.every(name => peer.getAttribute(name) === element.getAttribute(name))) occurrence++;
+      }
+    }
+    return element.localName + (semantic ? '-' + encodeURIComponent(semantic).slice(0, 64) : '') + '-' + occurrence;
+  }
+
+  function indexTree(element, path, legacy = new Map()) {
+    if (element.matches(nonVisual) || element === componentContainer || element === toolbar) return;
+    const existing = targets.get(element.dataset.designKey);
+    const key = existing?.element === element ? existing.key : legacy.get(element)?.key ?? path;
+    const updated = existing?.element === element && editing?.target !== existing &&
+      (existing.nodes.some(node => node.parentNode !== element) || (!existing.nodes.length &&
+        [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim())));
+    if (existing?.element !== element || updated) {
+      const text = element.getAttribute('aria-label') || element.getAttribute('alt') ||
+        [...element.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim())?.textContent.trim();
+      const label = legacy.get(element)?.label || text || element.localName + (element.id ? '#' + element.id : '');
+      registerTarget(element, key, label.slice(0, 90), undefined, updated ? existing : undefined);
+    }
+    for (const child of element.children) {
+      const scope = child.dataset.designScope;
+      const context = element === main && pageContext !== ':' ? encodeURIComponent(pageContext) + '/' : '';
+      indexTree(child, key + '/' + context + (scope ? scope + '/' : '') + stablePart(child), legacy);
+    }
+  }
+
+  function render(page, view = '') {
+    const context = view + ':' + (main.querySelector('[data-design-scope]')?.dataset.designScope ?? '');
+    if (page !== route || context !== pageContext) selection = '';
     route = page;
+    pageContext = context;
+    const previous = targets;
     targets = new Map();
+    for (const [key, target] of previous) {
+      if (target.element.isConnected && (target.element === main || key.startsWith('global:'))) targets.set(key, target);
+    }
     componentSignature = null;
     const occurrences = new Map();
-    // Keys come from original template content. Design edits never change event handlers or matching keys.
-    for (const element of [main, ...main.querySelectorAll(`${blocks}, ${copy}`)]) {
+    const legacy = new Map([[main, { key:page + ':page:1', label:'页面背景' }]]);
+    for (const element of main.querySelectorAll(`${blocks}, ${legacyCopy}`)) {
       if (element.closest('.timeline')) continue;
-      const label = element === main ? '页面背景' : (element.querySelector('h1,h2,.metric-name')?.textContent ??
-        element.querySelector('title')?.textContent ?? element.getAttribute('aria-label') ?? element.textContent.trim()).slice(0, 90);
+      const label = (element.querySelector('h1,h2,.metric-name,title')?.textContent ??
+        element.getAttribute('aria-label') ?? element.textContent.trim()).slice(0, 90);
       const identity = element.matches('.hero,.page-head') ? element.className :
-        element.matches('.hero-copy h2,.hero-copy p') ? 'hero-copy:' + element.tagName :
-        element === main ? 'page' : element.tagName + ':' + label;
+        element.matches('.hero-copy h2,.hero-copy p') ? 'hero-copy:' + element.tagName : element.tagName + ':' + label;
       const count = (occurrences.get(identity) ?? 0) + 1;
       occurrences.set(identity, count);
-      const key = `${page}:${identity}:${count}`;
-      registerTarget(element, key, label);
+      // Keep existing design keys outside the questionnaire.
+      if (page !== 'portrait') legacy.set(element, { key:`${page}:${identity}:${count}`, label });
+    }
+    // The main element survives route changes. Restore its previous style before indexing the new page.
+    const oldMain = previous.get(main.dataset.designKey);
+    if (oldMain && oldMain.key !== page + ':page:1') apply(oldMain);
+    if (oldMain && oldMain.key !== page + ':page:1') targets.delete(oldMain.key);
+    indexTree(main, page + ':page:1', legacy);
+    for (const selector of appSections) {
+      const element = document.querySelector(selector);
+      if (element) indexTree(element, 'global:' + selector);
     }
     main.append(componentContainer);
     refresh();
   }
+
+  function scan(element) {
+    const root = targets.get(element.dataset.designKey);
+    if (!root) return;
+    for (const [key, target] of targets) {
+      if (!target.element.isConnected) targets.delete(key);
+    }
+    indexTree(element, root.key);
+    refresh();
+  }
+
+  main.addEventListener('bio-design-content', event => scan(event.target));
+  picker.addEventListener('change', () => {
+    selection = picker.value;
+    refresh();
+    selected()?.element.scrollIntoView({ block:'nearest' });
+  });
 
   function change(key, patch, message) {
     if (!key) return;
@@ -435,6 +584,8 @@ return function mountDesigner(main) {
     if (active === next) return;
     editing?.span.blur();
     active = next;
+    interacting = false;
+    toolbar.querySelector('[data-command=interact]').setAttribute('aria-pressed','false');
     selection = '';
     document.body.classList.toggle('designing', active);
     toolbar.hidden = !active;
@@ -457,16 +608,19 @@ return function mountDesigner(main) {
       refresh();
     }
   });
-  main.addEventListener('click', event => {
-    if (!active || event.target.closest('.view-nav a')) return;
+  document.addEventListener('click', event => {
+    if (!active || interacting || event.altKey || event.target.closest('#user-mode,#developer-mode')) return;
+    if (!event.target.closest(`#main,${appSections.join(',')}`)) return;
     event.stopImmediatePropagation();
     if (editing && editing.span.contains(event.target)) return;
     event.preventDefault();
     selection = event.target.closest('[data-design-key]')?.dataset.designKey ?? '';
     refresh();
+    picker.value = selection;
   }, true);
-  main.addEventListener('dblclick', event => {
-    if (!active || editing || !selected()?.textNode) return;
+  document.addEventListener('dblclick', event => {
+    if (!active || interacting || event.altKey || editing || !selected()?.textNode ||
+        event.target.closest('[data-design-key]') !== selected().element || selected().element instanceof SVGElement) return;
     const target = selected();
     const span = document.createElement('span');
     span.contentEditable = 'plaintext-only';
@@ -522,6 +676,11 @@ return function mountDesigner(main) {
   });
   toolbar.addEventListener('click', event => {
     const command = event.target.closest('[data-command]')?.dataset.command;
+    if (command === 'interact') {
+      interacting = !interacting;
+      toolbar.querySelector('[data-command=interact]').setAttribute('aria-pressed', String(interacting));
+      refresh(interacting ? '可操作导航、问卷和按钮。再次点击「操作页面」返回选取。' : '点击任意页面元素进行编辑。');
+    }
     if (command === 'edit-component-text') openTextEditor();
     if (Object.hasOwn(layerActions, command)) moveLayer(command);
     if (command === 'add-component') {
@@ -631,7 +790,7 @@ return function mountDesigner(main) {
     if (!dirty) draft = saved;
     refresh();
   }).catch(() => {});
-  return { render };
+  return { render, scan };
 }
 
 })();
