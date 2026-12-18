@@ -328,10 +328,14 @@ const portrait = mountPortrait(main, render);
 const views = { home, goals, conditions, execution, history, exception, privacy, portrait: portrait.view };
 function render() {
   const [hash, view] = location.hash.slice(1).split('/');
+  if (!portrait.isComplete() && hash !== 'portrait') {
+    location.replace(location.pathname + location.search + '#portrait');
+    return;
+  }
   const aliases = { help: 'exception', blueprint: statePages[state.stage] };
   const route = Object.hasOwn(routes, hash) ? hash : (Object.hasOwn(aliases, hash) ? aliases[hash] : 'home');
   document.querySelector('#crumb').textContent = routes[route][0];
-  document.querySelector('#nav').innerHTML = Object.entries(routes).filter(([key]) => key !== 'exception' || ['paused','review'].includes(state.stage) || ended()).map(([key,[name,symbol]]) => `<a href="#${key}" ${route === key ? 'aria-current="page"' : ''}>${icon(symbol)}${name}</a>`).join('');
+  document.querySelector('#nav').innerHTML = Object.entries(routes).filter(([key]) => (!portrait.isComplete() ? key === 'portrait' : key !== 'exception' || ['paused','review'].includes(state.stage) || ended())).map(([key,[name,symbol]]) => `<a href="#${key}" ${route === key ? 'aria-current="page"' : ''}>${icon(symbol)}${name}</a>`).join('');
   main.innerHTML = views[route](view);
   designer.render(route, view);
 }

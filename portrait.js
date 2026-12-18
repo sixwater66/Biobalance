@@ -45,6 +45,7 @@ const mountPortrait = (() => {
     let answers = {};
     let pageIndex = 0;
     let screen = 'intro';
+    let completed = false;
     let selected = null;
     let manual = null;
     let animationFrame;
@@ -56,11 +57,13 @@ const mountPortrait = (() => {
         answers = saved.answers;
         pageIndex = Number.isInteger(saved.pageIndex) && pages[saved.pageIndex] ? saved.pageIndex : 0;
         screen = ['intro','survey','profile','next'].includes(saved.screen) ? saved.screen : 'intro';
+        completed = saved.completed === true;
+        if (!completed && ['profile','next'].includes(screen)) screen = 'intro';
       }
     } catch {}
 
     function persist() {
-      try { sessionStorage.setItem(storageKey, JSON.stringify({ answers, pageIndex, screen })); } catch {}
+      try { sessionStorage.setItem(storageKey, JSON.stringify({ answers, pageIndex, screen, completed })); } catch {}
     }
 
     const warnings = () => warningOptions.filter(option => answers.warning?.includes(option));
@@ -275,7 +278,7 @@ const mountPortrait = (() => {
       if (action === 'forward') {
         if (!target.closest('form').reportValidity()) return;
         if (pageIndex < pages.length - 1) pageIndex++;
-        else { screen = 'profile'; manual = null; }
+        else { screen = 'profile'; manual = null; completed = true; }
       }
       if (action === 'continue') screen = 'next';
       if (action === 'profile') screen = 'profile';
@@ -320,6 +323,6 @@ const mountPortrait = (() => {
       pointer = { x:0, y:0 };
       if (!reducedMotion.matches) easeBag(bag);
     });
-    return { view };
+    return { view, isComplete: () => completed };
   };
 })();
