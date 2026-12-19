@@ -1,0 +1,117 @@
+.archive-page {
+  --archive-ink: #263c30;
+  --archive-line: #d8e1cd;
+  --archive-paper: #faf9ef;
+  display: grid;
+  gap: 24px;
+  color: var(--archive-ink);
+}
+.archive-page h1, .archive-page h2, .archive-page h3 { color: inherit; margin: 0 0 8px; }
+.archive-page p { margin: 8px 0; }
+.archive-page small { display: block; }
+.archive-heading, .archive-panel {
+  padding: 24px;
+  border: 1px solid var(--archive-line);
+  border-radius: 16px;
+  background: var(--archive-paper);
+}
+.archive-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: static;
+  height: auto;
+}
+.archive-heading h1 { font-size: clamp(18px,4vw,34px); overflow-wrap: anywhere; }
+.archive-heading .archive-fingerprint { width: clamp(56px,13vw,112px); flex: none; }
+.archive-brand { display: grid; align-content: start; gap: 1px; margin-bottom: 8px; }
+.archive-brand b { letter-spacing: -.035em; }
+.archive-brand small { color: #546c59; letter-spacing: .035em; }
+.archive-brand strong:empty { display: none; }
+.archive-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.archive-actions button[aria-pressed="true"] { background: #e1ead5; border-color: #647e5b; }
+.archive-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 16px 0; }
+.archive-facts > div { background: #edf1e4; padding: 8px; border-radius: 8px; overflow-wrap: anywhere; }
+.archive-facts dt, .archive-food-info dt { font-weight: 650; }
+.archive-facts dd, .archive-food-info dd, .specimen dd { margin: 0; }
+.archive-flow { display: flex; flex-wrap: wrap; padding: 0; gap: 8px; margin: 8px 0; list-style: none; }
+.archive-flow li { background: #f0eee4; border-radius: 4px; padding: 4px 8px; color: #525b4e; }
+.archive-flow li.done { background: #dce9d0; color: #234932; }
+.archive-roles { display: grid; gap: 4px; margin: 8px 0 16px; }
+.archive-timeline { margin: 8px 0; padding-inline-start: 24px; }
+.archive-timeline li { margin-bottom: 8px; }
+.archive-timeline time { display: block; font-size: .85em; color: #556459; }
+.archive-food-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.archive-food-list > * { display: flex; gap: 4px; align-items: center; }
+.archive-food-list svg, .archive-bag svg, .specimen-diet svg { width: 28px; height: 28px; flex: none; }
+.archive-bars { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.archive-bars > div { display: flex; align-items: center; gap: 8px; }
+.archive-bars meter { width: 48px; accent-color: #53714f; }
+.archive-bag { border: 1px solid #aabd9d; border-radius: 16px; padding: 8px 16px 16px; background: radial-gradient(ellipse at 40% 8%, #f8f8ef, #dfe9d2 78%); margin-top: 16px; }
+.archive-seal { height: 8px; border-block: 2px solid #bdcbaa; margin-bottom: 8px; }
+.archive-bag-pieces { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.archive-bag-pieces button { min-width: 44px; padding: 4px; background: #fbfcf2; }
+.archive-food-info { margin-top: 8px; border-left: 3px solid #8ba57e; padding: 8px 16px; }
+.archive-food-info dl > div { margin: 8px 0; }
+.archive-preview { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; overflow-x: auto; padding: 8px; background: #e8ebdf; border-radius: 8px; }
+.archive-private { display: block; margin-top: 8px; }
+.archive-disclaimer, .ecology-session-id { font-size: 13px; color: #52634f; }
+.ecology-archive .archive-fingerprint { width: 64px; flex: none; }
+.ecology-session-id { margin: 0 0 8px; }
+.specimen { box-sizing: border-box; flex: none; color: #263d30; background: #faf9ef; font-family: system-ui,"Noto Sans CJK SC",sans-serif; font-weight: 400; line-height: 1.24; }
+.specimen p, .specimen h2, .specimen h3, .specimen dl { margin: 0; }
+.specimen small { display: block; font-size: inherit; }
+.specimen dd { overflow-wrap: anywhere; }
+.specimen-card { width: 85.6mm; height: 54mm; padding: 3mm; border: .45mm solid #9caf8d; font-size: 2.55mm; }
+.specimen-card .archive-brand { margin: 0 0 1.5mm; gap: .2mm; }
+.specimen-card .archive-brand b { font-size: 5mm; }
+.specimen-card .archive-brand strong { font-size: 3mm; }
+.specimen-card-grid { display: grid; grid-template-columns: 1fr 1.08fr 19mm; gap: 1.6mm; align-items: start; }
+.specimen-card .specimen-id { white-space: nowrap; font-size: 2.5mm; }
+.specimen-card .archive-fingerprint { width: 17mm; display: block; margin-top: .6mm; }
+.specimen-card h3 { font-size: 3mm; margin-bottom: .6mm; }
+.specimen-card dl > div { display: grid; grid-template-columns: 8mm 1fr; gap: .3mm; margin-bottom: .5mm; }
+.specimen-card dt { font-weight: 700; }
+.specimen-card .archive-qr { width: 19mm; display: block; }
+.specimen-code { text-align: center; }
+.specimen-diet { display: flex; flex-wrap: wrap; align-items: center; gap: .3mm; margin-top: .8mm; }
+.specimen-diet svg { width: 3.25mm; height: 3.25mm; }
+.specimen .compact-flow { gap: .6mm; margin: .6mm 0 0; }
+.specimen .compact-flow li { padding: .5mm; font-size: 2.05mm; }
+.specimen-label { width: 30mm; height: 40mm; padding: .65mm 1mm; position: relative; color: #000; background: #fff; font-size: 1.75mm; display: flex; flex-direction: column; align-items: center; }
+.specimen-label .archive-brand { width: 100%; gap: 0; margin: 0; line-height: 1.04; }
+.specimen-label .archive-brand b { font-size: 2.7mm; }
+.specimen-label .archive-brand small { color: #000; font-size: 1.45mm; }
+.label-identity { width: 100%; display: flex; align-items: center; justify-content: space-between; margin: .15mm 0; }
+.label-identity b { font-size: 2mm; white-space: nowrap; }
+.label-identity .archive-fingerprint { width: 3.5mm; height: 3.5mm; flex: none; }
+.specimen-label p { width: 100%; font-size: 1.55mm; line-height: 1.08; }
+.specimen-label .archive-qr { flex: none; display: block; width: 26mm; height: 26mm; position: absolute; left: 2mm; bottom: 2.4mm; }
+.specimen-label > small { font-size: 1.45mm; position: absolute; bottom: .55mm; }
+.specimen-a5 { width: 148mm; height: 210mm; padding: 9mm; border: .5mm solid #a9b99b; font-size: 3.15mm; overflow: hidden; }
+.specimen-a5 h2 { font-size: 4.5mm; margin: 3mm 0 1.5mm; }
+.specimen-a5 h3 { font-size: 3.7mm; margin: 3mm 0 1mm; }
+.specimen-a5 .archive-brand b { font-size: 6mm; }
+.a5-identity { display: flex; justify-content: space-between; align-items: center; }
+.a5-identity .archive-fingerprint { width: 26mm; }
+.a5-identity .archive-qr { width: 30mm; display: block; margin: auto; }
+.specimen-a5 .archive-food-list { gap: 2mm; }
+.specimen-a5 .archive-food-list svg { width: 6mm; height: 6mm; }
+.specimen-a5 .archive-bag svg { width: 8mm; height: 8mm; }
+.specimen-a5 .archive-bag { margin-top: 0; padding: 2mm; }
+.specimen-a5 .archive-panel { padding: 0; background: transparent; border: 0; }
+.specimen-a5 .archive-facts { margin: 2mm 0; }
+.specimen-a5 .archive-facts > div { padding: 1.6mm; }
+.specimen-a5 .archive-timeline li { margin-bottom: 1mm; }
+.specimen-a5 .a5-note { margin-top: 4mm; border-top: 1px solid #c2cfb8; padding-top: 2mm; }
+@media (max-width: 540px) {
+  .archive-panel, .archive-heading { padding: 16px; }
+  .archive-heading { align-items: flex-start; }
+}
+.archive-heading .archive-fingerprint,
+.ecology-archive .archive-fingerprint,
+.specimen-card .archive-fingerprint,
+.specimen-card .archive-qr,
+.a5-identity .archive-fingerprint,
+.a5-identity .archive-qr { height: auto; }

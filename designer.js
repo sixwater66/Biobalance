@@ -435,7 +435,7 @@ return function mountDesigner(main) {
 
   function stablePart(element) {
     const attributes = ['data-ecology-piece','data-ecology-transit','data-ecology-action','data-action','href','name','value'];
-    const semantic = attributes.map(name => element.getAttribute(name)).filter(value => value !== null).join('|');
+    const semantic = element.hasAttribute('data-archive-link') ? 'archive-link' : attributes.map(name => element.getAttribute(name)).filter(value => value !== null).join('|');
     const parent = element.parentElement;
     let occurrence = 1;
     if (parent) {

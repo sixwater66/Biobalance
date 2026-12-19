@@ -1,6 +1,5 @@
 const mountPortrait = (() => {
   const { stages, foods, capsule, frequency, warningOptions } = ecologyData;
-  const storageKey = 'biobalance-ecology-v1';
   const transitLabels = { slow: '偏慢', medium: '适中', fast: '偏快' };
   const transitCopy = {
     slow: '凝胶更硬，食玩移动幅度小，跟随缓慢。',
@@ -51,19 +50,22 @@ const mountPortrait = (() => {
     let animationFrame;
     let pointer = { x: 0, y: 0 };
     let displacement = { x: 0, y: 0 };
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(storageKey));
-      if (saved?.answers && Object.getPrototypeOf(saved.answers) === Object.prototype) {
-        answers = saved.answers;
-        pageIndex = Number.isInteger(saved.pageIndex) && pages[saved.pageIndex] ? saved.pageIndex : 0;
-        screen = ['intro','survey','profile','next'].includes(saved.screen) ? saved.screen : 'intro';
-        completed = saved.completed === true;
-        if (!completed && ['profile','next'].includes(screen)) screen = 'intro';
-      }
-    } catch {}
+    function restore() {
+      const saved = exhibitionSession.current;
+      answers = saved?.answers ?? {};
+      pageIndex = saved?.surveyProgress?.pageIndex ?? 0;
+      screen = saved?.surveyProgress?.screen ?? 'intro';
+      completed = saved?.surveyProgress?.completed ?? false;
+      selected = manual = null;
+      pointer = displacement = { x: 0, y: 0 };
+      cancelAnimationFrame(animationFrame);
+      animationFrame = null;
+    }
 
     function persist() {
-      try { sessionStorage.setItem(storageKey, JSON.stringify({ answers, pageIndex, screen, completed })); } catch {}
+      exhibitionSession.update({ answers, surveyProgress: { pageIndex, screen, completed },
+        ecologyProfile: completed ? { diet: foods.map(food => frequency.indexOf(answers['diet-' + food.id])),
+          transit: inferTransit(answers) } : null });
     }
 
     const warnings = () => warningOptions.filter(option => answers.warning?.includes(option));
@@ -108,8 +110,8 @@ const mountPortrait = (() => {
       return `<div class="ecology-heading"><p class="ecology-kicker">BIOBALANCE</p><h1 tabindex="-1">认识你体内的<br>另一个生态世界。</h1><p>每一次饮食和生活选择，都可能改变肠道微生物共享的资源与环境。</p></div>
         ${illustration(['greens','lemon','coffee','avocado','yogurt','salmon'])}
         <section class="ecology-intro-text"><h2>建立你的肠道生态画像</h2><p>回答五个阶段的问题。把饮食答案变成透明捏捏袋里的食玩，探索它们与微生物的关系。</p>
-        <p class="ecology-muted">本次体验约 3–5 分钟。回答仅保存在当前标签页，用于呈现自述画像。</p></section>
-        <div class="ecology-actions">${button('start','开始探索 →',true)}</div>`;
+        <p class="ecology-muted">约 3–5 分钟 · 2037 未来情境模拟。问答保留在当前标签页，结束体验后清除。公开纪念档案只分享饮食构成和模拟协同摘要。</p></section>
+        <div class="ecology-actions">${exhibitionSession.current ? button('resume','继续上次体验',true) + button('restart','重新开始') : button('start','开始新的生态体验 →',true)}</div>`;
     }
 
     function bag(mode) {
@@ -186,7 +188,8 @@ const mountPortrait = (() => {
         </section>
         ${background(inferred)}${warningMarkup()}
         <p class="ecology-note">画像呈现自述的饮食资源和生态背景。食玩数量表示摄入频率档位。转运是视觉模拟，真实菌群状态与转运速度需专业检测。</p>
-        <div class="ecology-actions">${button('review','修改问答')}${button('continue','下一步',true)}</div>`;
+        <div class="ecology-actions">${button('review','修改问答')}${button('continue','下一步',true)}</div>
+        ${exhibitionArchive.profileTools()}`;
     }
 
     function nextScreen() {
@@ -196,9 +199,10 @@ const mountPortrait = (() => {
         <div class="ecology-actions">${button('profile','返回画像')}<a href="#home" class="button primary">返回 BioBalance 首页</a></div>`;
     }
 
-    function view() {
+    function view(subpage) {
+      const currentScreen = subpage === 'welcome' ? 'intro' : screen;
       const screens = {intro,survey,profile,next:nextScreen};
-      return `<section class="ecology" data-design-scope="${screen === 'survey' ? 'survey-' + pageIndex : screen}"><div class="ecology-shell">${screens[screen]()}</div></section>`;
+      return `<section class="ecology" data-design-scope="${currentScreen === 'survey' ? 'survey-' + pageIndex : currentScreen}"><div class="ecology-shell">${currentScreen !== 'intro' && exhibitionSession.current ? '<p class="ecology-session-id">' + exhibitionSession.current.displayId + '</p>' : ''}${screens[currentScreen]()}</div></section>`;
     }
 
     function draw(focus) {
@@ -267,6 +271,17 @@ const mountPortrait = (() => {
         return;
       }
       if (!action) return;
+      if (action === 'restart') {
+        main.dispatchEvent(new CustomEvent('exhibition-restart', { bubbles: true }));
+        return;
+      }
+      if (action === 'resume') {
+        if (screen === 'intro') screen = completed ? 'profile' : 'survey';
+        if (location.hash !== '#portrait') window.history.replaceState(null, '', '#portrait');
+        draw(true);
+        return;
+      }
+      if (action === 'start') exhibitionSession.start();
       if (action === 'start' || action === 'review') {
         screen = 'survey';
         if (action === 'review') pageIndex = 0;
@@ -282,6 +297,7 @@ const mountPortrait = (() => {
       }
       if (action === 'continue') screen = 'next';
       if (action === 'profile') screen = 'profile';
+      if (location.hash === '#portrait/welcome' && screen !== 'intro') window.history.replaceState(null, '', '#portrait');
       draw(true);
     });
 
@@ -323,6 +339,6 @@ const mountPortrait = (() => {
       pointer = { x:0, y:0 };
       if (!reducedMotion.matches) easeBag(bag);
     });
-    return { view, isComplete: () => completed };
+    return { view, restore, isComplete: () => completed };
   };
 })();

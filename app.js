@@ -16,7 +16,7 @@ const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" st
 const routes = {
   home: ['首页', 'home'], goals: ['目标设置', 'target'], conditions: ['条件反馈', 'sliders'],
   execution: ['执行过程', 'pulse'], history: ['效果记录', 'chart'],
-  exception: ['异常处理', 'help'], privacy: ['数据与隐私', 'shield'], portrait: ['肠道生态画像', 'leaf']
+  archive: ['生态档案', 'leaf'], finish: ['结束体验', 'arrow'], exception: ['异常处理', 'help'], privacy: ['数据与隐私', 'shield'], portrait: ['肠道生态画像', 'leaf']
 };
 const levels = [
   ['基础维持', '延续当前观察节奏，关注指标的持续变化。', 'leaf'],
@@ -28,38 +28,7 @@ const initial = {
   active: 0, pending: null, stage: 'idle', reason: '', reviewOutcome: '', access: { metrics: false, ecosystem: false, review: false },
   events: []
 };
-const storageKey = 'biobalance-demo-v1';
-function load() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (!saved) return structuredClone(initial);
-    if (saved.storyRequest) {
-      saved.pending = null;
-      if (saved.stage === 'analysis' || saved.stage === 'conditions') saved.stage = 'monitor';
-      if (saved.branch?.key === 'range') {
-        saved.branch = null;
-        saved.reason = '';
-      }
-    }
-    delete saved.storyRequest;
-    if (saved.stage) {
-      if (saved.stage === 'conditions' && saved.pending >= 2) {
-        saved.stage = 'analysis';
-        saved.branch = { key: 'range', origin: 'analysis' };
-      }
-      if (!saved.receipt && ['intervention','evaluation'].includes(saved.stage)) {
-        saved.receipt = { level: saved.active, status: saved.stage === 'intervention' ? '模拟执行中' : '模拟执行完成', time: saved.events[0]?.time ?? '—' };
-      }
-      return saved;
-    }
-    const { status, ...legacy } = saved;
-    return { ...structuredClone(initial), ...legacy, exited: status === '已退出',
-      stage: status === '已退出' ? 'idle' : status === '已暂停' ? 'paused' :
-        status === '模拟执行中' ? 'evaluation' : saved.pending !== null ? 'analysis' : 'monitor' };
-  }
-  catch { return structuredClone(initial); }
-}
-let state = load();
+let state = structuredClone(initial);
 let period = 7;
 let series = 'metabolism';
 let toastTimer;
@@ -99,7 +68,7 @@ function transition(event, input = {}, apply = () => {}) {
     missing: '检测到监测数据不足', risk: '检测到生态风险', resume: '用户重新授权'
   }[action] ?? (Number.isInteger(input.mode) ? reason + ' · ' + levels[input.mode][0] : reason);
   record(stages[origin][0] + ' → ' + stages[next][0] + ' · ' + reason, '调节', {
-    origin, event: eventName, next, actor: transitionActor(action), reason
+    origin, event: eventName, next, actor: transitionActor(action), reason, action, mode: input.mode
   });
   state.stage = next;
   if (action === 'exit') state.exited = true;
@@ -117,14 +86,10 @@ function record(label, type, decision) {
   state.events.unshift({ label, type, decision, time: new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Shanghai' }).format(new Date()) });
 }
 function save(message, route) {
-  let persisted = true;
-  try { localStorage.setItem(storageKey, JSON.stringify(state)); }
-  catch { persisted = false; }
+  exhibitionSession.update({ managementState: state });
   if (route && location.hash !== '#' + route) location.hash = route;
   else render();
-  if (message || !persisted) {
-    notice([message, persisted ? '' : '当前浏览器无法保存记录，刷新后会重置。'].filter(Boolean).join(' · '));
-  }
+  if (message) notice(message);
 }
 function metric(symbol, name, value, unit, caption, badge, style = '') {
   return `<section class="card"><div class="metric-top"><span class="symbol ${style}">${icon(symbol)}</span>${tag(badge, style === 'amber' ? 'amber' : '')}</div><div class="metric-name">${name}</div><div class="value">${value}<small>${unit}</small></div>${muted(caption)}</section>`;
@@ -275,7 +240,7 @@ function decisionLog() {
       <dt>触发事件</dt><dd>${decision.event}</dd><dt>触发主体</dt><dd>${decision.actor}</dd>
       <dt>变更原因</dt><dd>${decision.reason}</dd></dl></li>`).join('')}</ol>`;
 }
-function history(view) {
+function historyView(view) {
   const current = ['trends','decisions'].includes(view) ? view : 'overview';
   const intro = head('效果记录','回顾本轮观察和模拟调节记录。',state.stage === 'evaluation' ? tag('效果评估') : '') +
     subnav('history', current, [['overview','本轮概览'],['trends','观察趋势'],['decisions','决策记录']]);
@@ -325,19 +290,26 @@ function exception(view) {
 }
 const designer = mountDesigner(main);
 const portrait = mountPortrait(main, render);
-const views = { home, goals, conditions, execution, history, exception, privacy, portrait: portrait.view };
+const views = { home, goals, conditions, execution, history: historyView, exception, privacy, portrait: portrait.view, archive: view => exhibitionArchive.view(view, state),
+  finish: () => exhibitionArchive.finish(state) };
 function render() {
   const [hash, view] = location.hash.slice(1).split('/');
-  if (!portrait.isComplete() && hash !== 'portrait') {
-    location.replace(location.pathname + location.search + '#portrait');
+  const shared = hash === 'archive' && location.hash.startsWith('#archive/');
+  if (!portrait.isComplete() && hash !== 'portrait' && !shared) {
+    const entry = !hash && exhibitionSession.current ? '#portrait/welcome' : '#portrait';
+    location.replace(location.pathname + location.search + entry);
     return;
   }
   const aliases = { help: 'exception', blueprint: statePages[state.stage] };
   const route = Object.hasOwn(routes, hash) ? hash : (Object.hasOwn(aliases, hash) ? aliases[hash] : 'home');
+  document.querySelector('.brand').href = portrait.isComplete() ? '#home' : '#portrait/welcome';
   document.querySelector('#crumb').textContent = routes[route][0];
-  document.querySelector('#nav').innerHTML = Object.entries(routes).filter(([key]) => (!portrait.isComplete() ? key === 'portrait' : key !== 'exception' || ['paused','review'].includes(state.stage) || ended())).map(([key,[name,symbol]]) => `<a href="#${key}" ${route === key ? 'aria-current="page"' : ''}>${icon(symbol)}${name}</a>`).join('');
-  main.innerHTML = views[route](view);
-  designer.render(route, view);
+  document.querySelector('#nav').innerHTML = Object.entries(routes).filter(([key]) => {
+    if (!portrait.isComplete()) return key === 'portrait';
+    return key !== 'exception' || ['paused','review'].includes(state.stage) || ended();
+  }).map(([key,[name,symbol]]) => `<a href="#${key}" ${route === key ? 'aria-current="page"' : ''}>${icon(symbol)}${name}</a>`).join('');
+  main.innerHTML = views[route](shared ? location.hash.slice('#archive/'.length) : view);
+  designer.render(route, shared ? 'shared' : view);
 }
 function revoke() {
   for (const [key] of scopes) state.access[key] = false;
@@ -379,12 +351,18 @@ const actions = {
   },
   confirm() {
     if (!from('confirm') || state.pending === null || state.pending >= 2) return;
-    ask('确认开始本轮模拟调节？','已接受本轮条件。再次确认后将生成模拟指令和执行回执。', () => {
+    ask('确认开始本轮模拟调节？','已接受本轮条件。再次确认将授权模拟光电胶囊执行本轮指令，并生成执行回执。', () => {
       transition('confirm', { conditionsAccepted: true, executionConfirmed: true }, () => {
         state.active = state.pending;
         state.pending = null;
         updateReceipt('已接收，模拟执行中');
       });
+    }, () => {
+      record('取消本轮模拟执行确认','调节', {
+        origin: state.stage, next: state.stage, event: '取消本轮模拟执行确认',
+        actor: '用户', reason: '保持条件确认，未生成模拟指令', action: 'decline'
+      });
+      save();
     });
   },
   keep() {
@@ -448,18 +426,28 @@ const actions = {
     });
   }
 };
-function ask(title, description, confirm) {
+let dismissDialog;
+function ask(title, description, confirm, dismiss) {
+  dismissDialog = dismiss;
   dialog.setAttribute('aria-labelledby', 'dialog-title');
   dialog.setAttribute('aria-describedby', 'dialog-description');
   dialog.innerHTML = `<h2 id="dialog-title">${title}</h2><p id="dialog-description">${description}</p><div class="actions"><button type="button" data-dismiss autofocus>取消</button><button type="button" class="primary" data-confirm>确认</button></div>`;
-  dialog.querySelector('[data-dismiss]').addEventListener('click', () => dialog.close());
+  dialog.querySelector('[data-dismiss]').addEventListener('click', cancelDialog);
   dialog.querySelector('[data-confirm]').addEventListener('click', () => {
+    dismissDialog = undefined;
     dialog.close();
     confirm();
   });
   designer.scan(dialog);
   dialog.showModal();
 }
+function cancelDialog() {
+  const dismiss = dismissDialog;
+  dismissDialog = undefined;
+  dialog.close();
+  dismiss?.();
+}
+dialog.addEventListener('cancel', event => { event.preventDefault(); cancelDialog(); });
 function isBackdrop(event) {
   if (event.target !== dialog) return false;
   const bounds = dialog.getBoundingClientRect();
@@ -471,7 +459,7 @@ dialog.addEventListener('pointerdown', event => {
   pointerStartedOnBackdrop = isBackdrop(event);
 });
 dialog.addEventListener('click', event => {
-  if (pointerStartedOnBackdrop && isBackdrop(event)) dialog.close();
+  if (pointerStartedOnBackdrop && isBackdrop(event)) cancelDialog();
   pointerStartedOnBackdrop = false;
 });
 function submitGoal(form, result) {
@@ -514,5 +502,45 @@ main.addEventListener('change', event => {
   save('授权范围已更新');
   main.querySelector(`[data-scope="${scope}"]`).focus();
 });
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
-render();
+function resetExperience(restart = false) {
+  if (exhibitionSession.busy) { notice('请等当前导出或打印结束后再结束体验。'); return; }
+  dismissDialog = undefined;
+  if (dialog.open) dialog.close();
+  dialog.replaceChildren();
+  clearTimeout(toastTimer);
+  document.querySelector('#notice').textContent = '';
+  exhibitionArchive.clear();
+  exhibitionSession.clear();
+  state = structuredClone(initial);
+  period = 7;
+  series = 'metabolism';
+  portrait.restore();
+  if (restart) exhibitionSession.start();
+  window.history.replaceState(null, '', '#portrait');
+  render();
+  if (restart) main.querySelector('[data-ecology-action="start"]')?.click();
+  window.scrollTo(0, 0);
+}
+const confirmReset = restart => ask(restart ? '重新开始体验？' : '结束体验并清除数据？',
+  '结束体验后，本次问答与模拟管理数据将被清除。请确认已经保存或打印需要带走的个人档案。',
+  () => resetExperience(restart));
+main.addEventListener('exhibition-restart', () => confirmReset(true));
+main.addEventListener('click', event => {
+  const action = event.target.closest('[data-experience]')?.dataset.experience;
+  if (action === 'end') { exhibitionSession.finish(); confirmReset(false); }
+  if (action === 'restart') {
+    if (exhibitionSession.current) confirmReset(true);
+    else resetExperience(true);
+  }
+});
+async function restoreExperience() {
+  await exhibitionSession.restore();
+  exhibitionSession.bind(() => resetExperience());
+  state = exhibitionSession.current?.managementState ?? structuredClone(initial);
+  portrait.restore();
+  render();
+}
+restoreExperience().then(() => {
+  window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
+});
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
