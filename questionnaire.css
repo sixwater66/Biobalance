@@ -1,0 +1,51 @@
+.ecology .questionnaire-form { gap: 16px; }
+.questionnaire-form [hidden] { display:none !important; }
+.questionnaire-count { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-size:13px; margin:8px 0 16px; color:#53614b; }
+.questionnaire-form .ecology-question { min-width:0; }
+.questionnaire-form legend { max-width:100%; }
+.questionnaire-form .ecology-food-legend { align-items:flex-start; }
+.questionnaire-form .ecology-food-legend .ecology-art { width:54px; height:54px; flex:none; }
+.questionnaire-form .ecology-food-legend small { margin-top:4px; line-height:1.5; }
+.questionnaire-food-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.questionnaire-form .ecology-choices label span { position:relative; }
+.questionnaire-form .ecology-choices input:checked + span { background:#e5efdc; border-color:#58754b; box-shadow:inset 0 0 0 1px #58754b; color:#263e29; }
+.questionnaire-form .ecology-choices input:checked + span::after { content:'✓'; position:absolute; top:3px; right:5px; color:#325a36; font-size:11px; line-height:1; }
+.questionnaire-form .ecology-choices input:focus-visible + span { outline:2px solid #315b37; outline-offset:3px; }
+.questionnaire-frequency,.questionnaire-scenes,.questionnaire-stool,.questionnaire-days { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.questionnaire-form .ecology-choices label { min-width:0; }
+.questionnaire-frequency label span,.questionnaire-scenes label span,.questionnaire-stool label span { height:100%; min-height:44px; padding:9px 15px 8px 8px; line-height:1.3; }
+.questionnaire-scenes label span,.questionnaire-stool label span { display:grid; justify-items:center; gap:4px; text-align:center; font-size:13px; }
+.questionnaire-scenes svg { width:30px;height:30px;color:#647e51; }
+.questionnaire-stool { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.questionnaire-stool svg { width:66px; height:40px; max-width:100%; }
+.questionnaire-feedback { display:flex; align-items:start; gap:8px; margin:8px 0 0; padding:8px; background:#eef3e7; border-left:3px solid #879d78; border-radius:4px; font-size:13px; }
+.questionnaire-feedback p { flex:1; margin:0; line-height:1.55; }
+.questionnaire-feedback button { min-height:36px; flex:none; }
+.questionnaire-follow { display:grid; gap:8px; margin-top:12px; }
+.questionnaire-follow .ecology-question { padding:8px; }
+.questionnaire-slider-value,.questionnaire-scale { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.questionnaire-slider-value output { color:#41653d; font-size:24px; font-weight:700; }
+.questionnaire-track { display:block; appearance:auto; accent-color:#668254; width:100%; height:44px; margin:4px 0 0; padding:0; }
+.questionnaire-track[data-neutral=true] { accent-color:#8a927e; }
+.questionnaire-scale { color:#53614b;font-size:12px; }
+.questionnaire-torso { position:relative; width:min(100%,320px); margin:12px auto; aspect-ratio:220/194; }
+.questionnaire-torso > svg { position:absolute; inset:0; width:100%;height:100%; pointer-events:none; }
+.questionnaire-torso-grid { position:absolute; inset:14% 11%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.questionnaire-torso-grid button,.questionnaire-symptoms button { border-color:#abbfa1; padding:4px; font-size:13px; min-height:44px; }
+.questionnaire-torso-grid button[aria-pressed=true],.questionnaire-symptoms button[aria-pressed=true] { background:#dcead3; border-color:#58754b; }
+.questionnaire-symptoms { display:flex; flex-wrap:wrap; gap:6px; }
+.questionnaire-days { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.questionnaire-days label span { min-height:44px; text-align:center; padding:10px 5px; }
+.questionnaire-sources { margin:16px 0; }
+.questionnaire-observations { display:grid; gap:8px; margin:12px 0; }
+.questionnaire-observations article { padding:12px; border:1px solid #d8e1cf; border-radius:12px; background:#f5f7ef; }
+.questionnaire-observations article p { margin:6px 0; font-size:14px; }
+.questionnaire-observations article h3 { font-size:16px; margin:0; }
+.questionnaire-private-page .questionnaire-observations article p { font-size:3mm; }
+@media(max-width:600px) {
+ .questionnaire-food-pair { grid-template-columns:minmax(0,1fr); }
+ .questionnaire-stool { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+.questionnaire-review { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.questionnaire-review li { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid #dae4d0; border-radius:12px; padding:8px 12px; background:#fcfdf8; }
+.questionnaire-review small { display:block; color:#5a6852; }

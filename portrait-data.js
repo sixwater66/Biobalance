@@ -1,6 +1,6 @@
 const ecologyData = (() => {
   const frequency = ['不摄入', '偶尔', '每周数次', '几乎每天'];
-  const symptoms = ['从不', '偶尔', '有时', '经常', '几乎每天'];
+  const frequencyLabels = ['0 次／周 · 不摄入','1 次／周','2–4 次／周','5–7 次／周'];
   const choice = (key, label, options, extra = {}) => ({ key, label, options, ...extra });
   const number = (key, label, min, max, step = 1) => ({ key, label, type: 'number', min, max, step });
   const text = (key, label) => ({ key, label, type: 'text' });
@@ -23,37 +23,56 @@ const ecologyData = (() => {
     relation:'抗生素可能减少敏感微生物，并改变微生物之间对资源的竞争。',
     effect:'生态恢复因药物、用药时间及个体而异，画像无法推测恢复程度。'};
   const warningOptions = ['便血','黑便','严重腹痛','持续呕吐','不明原因体重下降'];
+  const symptoms = [
+    ['bloat','腹胀','腹部发胀或有气体撑开的感觉。'],
+    ['full','饭后饱胀','吃完饭后，上腹有较明显的饱满感。'],
+    ['pain','腹痛','腹部出现疼痛，你可以标记最明显的位置。'],
+    ['noise','肠鸣','察觉到肚子里发出咕噜声。'],
+    ['reflux','反酸、烧心','酸味液体上涌，或胸口、上腹有烧灼感。'],
+    ['nausea','恶心','感觉想吐，实际不一定会呕吐。'],
+    ['strain','排便用力','排便时需要比平常更明显地用力。'],
+    ['incomplete','排便不尽','排便后仍感觉没有排完。']
+  ].map(([key,label,description])=>({key,label,description}));
+  const regions = ['左上腹','上腹','右上腹','左侧腹','中腹','右侧腹','左下腹','下腹','右下腹'];
+  const bowel = ['0 次','1–2 次','3–6 次','7–14 次','15–20 次','21 次或以上','不确定'];
+  const bristol = ['1 · 干硬颗粒状','2 · 较硬且凹凸','3 · 表面有裂纹','4 · 光滑柔软成形','5 · 柔软且边缘清晰','6 · 糊状','7 · 水样'];
+  const stoolDetails = ['分散的坚硬小块','腊肠状，表面凹凸成块','腊肠状，表面有裂纹','光滑、柔软的腊肠状或蛇状','边缘清晰的柔软小块','边缘不整齐的松散糊块','水样，无固体块'];
+  const supplement = ['未使用','每周 1 次','每周 2–4 次','每周 5–7 次','正在使用，频率不确定','不确定'];
+  const antibiotics = ['没有','一个月内使用过','1–3 个月内使用过','正在使用','不确定'];
+  const antibioticLabels = ['未使用','过去 30 天内使用','31–90 天内使用','目前正在使用','不确定'];
+  const antibioticUsed = value => antibiotics.slice(1,4).includes(value);
+  const otherDrugUsed = value => ['正在使用','近期使用过'].includes(value);
+  const slider = (key,label,min,max,step,unit,start) => ({...number(key,label,min,max,step),layout:'slider',unit,start});
+  const scene = (key,label,options,extra) => choice(key,label,options,{layout:'scene',...extra});
+  const dietFields = foods.map(food => choice('diet-' + food.id,food.category,frequency,{
+    food, labels:frequencyLabels,
+    follow: food.id === 'greens' ? [number('vegetables','通常一天吃几种蔬菜？（选填）',0,100)] :
+      food.id === 'lemon' ? [number('fruit','通常一天吃几种水果？（选填）',0,100)] : []
+  }));
   const stages = [
-    {title:'了解你自己', subtitle:'记录宿主基础信息。', fields:[
-      number('age','年龄（岁）',1,120), number('height','身高（cm）',40,250,0.1), number('weight','体重（kg）',2,400,0.1),
-      choice('sex','生理性别（选填）',['男','女','其他／不愿透露']),
-      choice('conditions','既往胃肠道或代谢相关疾病（可多选）',['无','胃肠道相关疾病','代谢相关疾病','其他／不确定'],{type:'multi'}),
-      text('conditionNote','疾病补充说明（选填）')]},
-    {title:'你的排便情况', subtitle:'记录肠道内容物转运的潜在线索。', fields:[
-      choice('bowel','排便频率',['每天 1–2 次','每天 3 次或以上','每 2–3 天一次','每周少于 3 次']),
-      choice('bristol','Bristol 粪便形态',['1 · 干硬颗粒状','2 · 较硬且凹凸','3 · 表面有裂纹','4 · 光滑柔软成形','5 · 柔软且边缘清晰','6 · 糊状','7 · 水样'],{vertical:true}),
-      choice('strain','排便时需要用力吗？',symptoms),
-      choice('incomplete','排便后感觉排不干净吗？',symptoms)]},
-    {title:'消化道感受', subtitle:'记录最近 7 天的消化道感受。', fields:[
-      ...[['bloat','腹胀'],['full','饭后饱胀'],['pain','腹痛'],['noise','肠鸣'],['reflux','反酸、烧心'],['nausea','恶心']]
-        .map(([id,label]) => choice(id,label,symptoms)),
-      choice('warning','是否出现以下情况？（可多选）',[...warningOptions,'以上均无','不确定'],{type:'multi',warning:true})]},
-    {title:'你的日常饮食', subtitle:'选择过去四周的通常摄入频率。', fields:[
-      ...foods.map(food => choice('diet-' + food.id,food.category,frequency,{food})),
-      number('vegetables','通常一天吃几种蔬菜？',0,100),
-      number('fruit','通常一天吃几种水果？',0,100)]},
-    {title:'生活方式与干预', subtitle:'记录可能改变肠道微生态环境的外部因素。', fields:[
-      choice('antibiotic','最近三个月使用过抗生素吗？',['没有','一个月内使用过','1–3 个月内使用过','正在使用','不确定']),
-      text('antibioticWhen','抗生素使用时间（选填）'),text('antibioticName','抗生素药物名称（选填）'),
-      choice('probiotic','使用益生菌补充剂吗？',['没有','偶尔','经常','正在使用']),
-      choice('prebiotic','使用益生元吗？',['没有','偶尔','经常','不确定']),
-      choice('otherDrug','使用其他药物吗？',['无','正在使用','近期使用过','不确定']),
-      text('otherDrugName','其他药物名称（选填）'),
-      choice('smoking','吸烟情况',['从不','曾经吸烟','偶尔吸烟','经常吸烟']),
-      number('sleep','通常每晚睡眠时长（小时）',0,24,0.1),
-      choice('routine','睡眠作息规律吗？',['规律','偶尔不规律','经常不规律']),
-      choice('exercise','运动频率',['很少','每周 1–2 次','每周 3 次及以上']),
-      choice('pressure','近期压力状态',['较低','适中','较高'])]}
+    {title:'认识身体',subtitle:'选择你愿意分享的身体信息。',pages:[
+      [slider('age','年龄',1,120,1,'岁',25),choice('sex','生理性别（选填）',['男','女','其他／不愿透露'])],
+      [slider('height','身高',40,250,.1,'cm',165),slider('weight','体重',2,400,.1,'kg',60)],
+      [choice('conditions','既往胃肠道或代谢相关疾病（选填）',['无','胃肠道相关疾病','代谢相关疾病','其他／不确定'],{type:'multi',follow:[text('conditionNote','补充说明（选填）')],showFollow:value=>value?.some(answer=>answer !== '无')})]
+    ]},
+    {title:'肠道运行',subtitle:'回顾过去 7 天的情况。',pages:[
+      [choice('bowel7','过去 7 天内，你一共排便多少次？',bowel),choice('bristol','最接近哪一种粪便形态？',bristol,{layout:'stool',labels:stoolDetails})],
+      [{key:'symptomDays',label:'过去 7 天的腹部感受',layout:'body'}],
+      [choice('warning','过去 7 天内出现过以下情况吗？',[...warningOptions,'以上均无','不确定'],{type:'multi',warning:true})]
+    ]},
+    {title:'饮食资源',subtitle:'回顾过去 28 天平均每周的摄入次数。',pages:Array.from({length:7},(_,i)=>dietFields.slice(i*2,i*2+2))},
+    {title:'生活方式与外部干预',subtitle:'记录用药、补充剂及这段时间的生活方式。',pages:[
+      [scene('antibiotic','过去 90 天内使用过抗生素吗？',antibiotics,{labels:antibioticLabels,showFollow:antibioticUsed,follow:[text('antibioticWhen','用药时间（选填）'),text('antibioticName','药物名称（选填）')]})],
+      [scene('probiotic','目前益生菌补充剂的使用频率',supplement,{follow:[text('probioticName','补充剂名称（选填）')],showFollow:value=>supplement.slice(1,5).includes(value)}),
+        scene('prebiotic','目前益生元补充剂的使用频率',supplement)],
+      [scene('otherDrug','过去 90 天内使用过其他药物吗？',['无','正在使用','近期使用过','不确定'],{labels:['未使用','正在使用','过去 90 天使用过，目前未用','不确定'],showFollow:otherDrugUsed,follow:[text('otherDrugName','药物名称（选填）')]})],
+      [scene('smoking','过去 30 天的吸烟情况',['从未吸烟','曾经吸烟，过去 30 天未吸','过去 30 天吸烟 1–29 天','过去 30 天每天吸烟','不愿透露'],{follow:[number('smokingDays','过去 30 天实际吸烟天数（选填）',1,29)],showFollow:value=>value==='过去 30 天吸烟 1–29 天'}),
+        scene('drinking','过去 28 天内饮酒天数',['0 天','1–3 天','4–11 天','12–27 天','28 天','不愿透露'],{follow:[number('drinkingDays','过去 28 天实际饮酒天数（选填）',1,28)],showFollow:value=>['1–3 天','4–11 天','12–27 天','28 天'].includes(value)})],
+      [slider('sleep','过去 7 天平均每晚睡眠时长',0,24,.1,'小时',7),choice('routine','过去 7 天有几天入睡时间与平时相差超过 1 小时？',['0 天','1–2 天','3–4 天','5–7 天','不确定'])],
+      [choice('exercise','过去 7 天进行至少 20 分钟运动几次？',['0 次','1–2 次','3–4 次','5 次及以上','不确定']),choice('pressure','过去 7 天压力感受（选填）',['较低','适中','较高','不愿透露'])]
+    ]},
+    {title:'复核与生成',subtitle:'核对这次记录，再生成你的肠道生态画像。',pages:[[]]}
   ];
-  return { stages, foods, capsule, frequency, warningOptions };
+  for(const stage of stages) stage.fields=stage.pages.flat().flatMap(field=>[field,...(field.follow??[])]);
+  return { stages, foods, capsule, frequency, frequencyLabels, warningOptions, symptoms, regions, stoolDetails, antibioticUsed, otherDrugUsed };
 })();

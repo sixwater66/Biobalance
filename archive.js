@@ -1,5 +1,5 @@
 const exhibitionArchive = (() => {
-  const { foods, capsule, stages } = ecologyData;
+  const { foods, capsule, frequencyLabels } = ecologyData;
   const stageKeys = Object.keys(bioBalanceBlueprint.stages);
   const escape = value => String(value).replace(/[&<>"']/g, char =>
     ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
@@ -91,14 +91,16 @@ const exhibitionArchive = (() => {
   function foodList(data, interactive = false) {
     const rows = foodRows(data);
     const eaten = rows.filter(item => item.count > 0);
+    const zero = rows.filter(item=>item.count===0);
+    const unanswered = rows.filter(item=>item.count<0);
     return '<div class="archive-food-list">' + eaten.map(({food,count}) => {
-      const content = ecologyArt(food.id) + '<span>' + food.name + ' × ' + count + '</span>';
+      const content = ecologyArt(food.id) + '<span>' + food.name + ' × ' + count + '<small>' + frequencyLabels[count] + '</small></span>';
       return interactive ? button('food', content, 'data-food="' + food.id + '"') : '<div>' + content + '</div>';
     }).join('') + '</div><p>有摄入 ' + eaten.length + ' / 13 类 · 已回答 ' + rows.filter(item => item.count >= 0).length +
-      ' 类 · 食玩共 ' + pieces(data).length + ' 个</p><div class="archive-bars">' + eaten.map(({food,count}) =>
+      ' 类 · 不摄入 ' + zero.length + ' 类 · 未回答 ' + unanswered.length + ' 类 · 食玩共 ' + pieces(data).length + ' 个</p><div class="archive-bars">' + eaten.map(({food,count}) =>
       '<div><span>' + food.name + '</span><meter min="0" max="3" value="' + count + '">' + count + '</meter></div>').join('') +
-      '</div><p class="muted">明确不摄入：' + (rows.filter(item => item.count === 0).map(item => item.food.name).join('、') || '无') +
-      '<br>未回答：' + (rows.filter(item => item.count < 0).map(item => item.food.name).join('、') || '无') + '</p>';
+      '</div><p class="muted">明确不摄入：' + (zero.map(item => item.food.name).join('、') || '无') +
+      '<br>未回答：' + (unanswered.map(item => item.food.name).join('、') || '无') + '</p>';
   }
 
   function bag(data, interactive = false, extra = []) {
@@ -176,10 +178,9 @@ const exhibitionArchive = (() => {
         events.map(({time,decision}) => '<li>' + escape(time + ' · ' + decision.event + ' · ' + decision.reason) + '</li>').join('') + '</ol></article>');
     }
     if (privateData) {
-      const list = stages.flatMap(stage => stage.fields).filter(field => !field.food && Object.hasOwn(privateData,field.key)).map(field =>
-        pair(escape(field.label), escape(Array.isArray(privateData[field.key]) ? privateData[field.key].join('、') : privateData[field.key])));
+      const list = questionnaireRules.privateRows(privateData).map(([label,value])=>pair(escape(label),escape(value)));
       if (privateData.height && privateData.weight) list.unshift(pair('BMI', ((+privateData.weight) / (+privateData.height / 100) ** 2).toFixed(1)));
-      if (['一个月内使用过','1–3 个月内使用过','正在使用'].includes(privateData.antibiotic)) {
+      if (ecologyData.antibioticUsed(privateData.antibiotic)) {
         pages.push('<article class="specimen specimen-a5">' + brand('私人生态袋快照') + bag(data,false,[capsule]) + '</article>');
       }
       const notes = state.events.filter(event => event.decision).slice().reverse();
@@ -188,8 +189,10 @@ const exhibitionArchive = (() => {
           brand('私人协商记录 · ' + (i / 18 + 1)) + '<ol class="archive-timeline">' +
           notes.slice(i,i + 18).map(({time,decision}) => '<li>' + escape(time + ' · ' + decision.event + ' · ' + decision.reason) + '</li>').join('') + '</ol></article>');
       }
-      if (list.length) pages.push('<article class="specimen specimen-a5">' + brand('私人问答附录') +
-        '<p>仅包含在你主动选择的文件或打印件中。</p><dl class="archive-facts">' + list.join('') + '</dl></article>');
+      const observations=questionnaireUI.observations(privateData);
+      if (observations) pages.push('<article class="specimen specimen-a5 questionnaire-private-page">' + brand('私人生态组合') + observations + '</article>');
+      for(let i=0;i<list.length;i+=16) pages.push('<article class="specimen specimen-a5">' + brand('私人问答附录') +
+        '<p>仅包含在你主动选择的文件或打印件中。</p><dl class="archive-facts">' + list.slice(i,i+16).join('') + '</dl></article>');
     }
     return pages.join('');
   }
@@ -203,6 +206,7 @@ const exhibitionArchive = (() => {
   let archiveToken;
   let localArchive = false;
   let stateForExport;
+  const a5Locked = data => !data.management.completed;
   function view(token, state) {
     try {
       localArchive = token === undefined;
@@ -217,19 +221,24 @@ const exhibitionArchive = (() => {
     }
     const data = archiveData;
     const id = identity(data);
+    const locked = a5Locked(data);
+    if (locked && outputType==='a5') outputType='card';
     const qrUrl = ecologyQR.url(archiveToken);
-    return '<section class="archive-page"><header class="archive-heading"><div>' + brand(localArchive ? '个人数字生态档案' : '只读纪念档案') +
+    return '<section class="archive-page"><header class="archive-heading"><div>' + brand(locked ? '阶段性纪念预览' : localArchive ? '个人数字生态档案' : '只读纪念档案') +
       '<h1>' + id.displayId + '</h1><p>生成于 ' + id.dateTime + '</p></div>' + ecologyFingerprint.render(data) + '</header>' +
       '<div class="archive-actions">' + (localArchive ? profileLink + '<a class="button" href="#home">继续微生态管理</a><a class="button" href="#finish">结束体验</a>' :
         (exhibitionSession.current ? '<a class="button secondary" href="#portrait">返回当前体验</a>' : '') +
         '<button type="button" data-experience="restart" class="primary">开始新的独立体验</button>') + '</div>' +
       relations(data, stateForExport) + '<section class="archive-panel"><h2>食玩领取清单与资源构成</h2>' +
       foodList(data, true) + bag(data,true) + '<p class="muted">公开快照只呈现食玩，已省略抗生素等私人记录。</p><div data-food-info aria-live="polite"></div></section>' +
-      '<section class="archive-panel"><h2>保存与打印</h2><div class="archive-actions">' +
-      Object.entries(templateNames).map(([key,name]) => button('template',name,'data-template="' + key + '" aria-pressed="' + (key === outputType) + '"')).join('') +
+      (localArchive ? questionnaireUI.observations(exhibitionSession.current.answers) : '') +
+      '<section class="archive-panel"><h2>保存与打印</h2>' +
+      (locked ? '<p>完成问卷并结束一轮微生态模拟后，可解锁完整 A5 档案。当前可保存阶段性身份卡或标签。</p>' : '') +
+      '<div class="archive-actions">' +
+      Object.entries(templateNames).map(([key,name]) => button('template',name,'data-template="' + key + '" aria-pressed="' + (key === outputType) + '"' + (key==='a5' && locked?' disabled':''))).join('') +
       '</div><div class="archive-actions">' + button('png','下载 PNG') + button('pdf','下载 PDF') + button('print','打印') +
       '<a class="button secondary" data-archive-link href="' + escape(qrUrl) + '" target="_blank" rel="noopener">打开扫码链接</a></div>' +
-      (localArchive ? '<label class="archive-private"><input type="checkbox" data-private> A5 可附上私人问答与完整协商记录</label>' : '') +
+      (localArchive && !locked ? '<label class="archive-private"><input type="checkbox" data-private> A5 可附上私人问答与完整协商记录</label>' : '') +
       '<p role="status" data-export-status></p><div class="archive-preview">' + templates(data,ecologyQR.graphic(qrUrl),outputType,null,stateForExport) +
       '</div></section><p class="archive-disclaimer">' + scientific + '</p></section>';
   }
@@ -238,10 +247,10 @@ const exhibitionArchive = (() => {
     const data = snapshot(exhibitionSession.current.managementState ?? { events: [], access: {}, stage: 'idle' });
     const answers = exhibitionSession.current.answers;
     const privateData = { ...data, privateMark: JSON.stringify(Object.entries(answers).sort(([a],[b]) => a.localeCompare(b))),
-      antibiotic: ['一个月内使用过','1–3 个月内使用过','正在使用'].includes(answers.antibiotic) };
+      antibiotic: ecologyData.antibioticUsed(answers.antibiotic) };
     return '<section class="ecology-info ecology-archive"><div class="ecology-info-title">' + ecologyFingerprint.render(privateData) +
       '<div><h2>我的生态指纹</h2><p>由本次问答和模拟协同操作生成。公开纪念版省略私人因素。</p></div></div>' +
-      '<div class="archive-actions"><a class="button primary" href="#archive">生成个人生态档案</a>' +
+      '<div class="archive-actions"><a class="button primary" href="#archive">' + (a5Locked(data)?'查看阶段性档案':'查看完整生态档案') + '</a>' +
       '<a class="button" href="#archive" data-output="label">打印实体标签</a><a class="button" href="#home">继续微生态管理</a>' +
       '<a class="button" href="#finish">结束体验</a></div><details><summary>查看食玩领取清单</summary>' + foodList(data) + '</details></section>';
   }
@@ -271,6 +280,7 @@ const exhibitionArchive = (() => {
   const toBlob = canvas => new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('无法生成图片')), 'image/png'));
 
   async function exportFile(action, wrap) {
+    if (outputType==='a5' && a5Locked(archiveData)) return;
     const release = exhibitionSession.protect();
     const messages = wrap.querySelector('[data-export-status]');
     const preview = wrap.querySelector('.archive-preview');
@@ -278,6 +288,7 @@ const exhibitionArchive = (() => {
     printRoot.id = 'specimen-output';
     printRoot.dataset.template = outputType;
     const controls = [...wrap.querySelectorAll('[data-archive="png"],[data-archive="pdf"],[data-archive="print"],[data-template],[data-private]')];
+    const previouslyDisabled=controls.filter(control=>control.disabled);
     controls.forEach(control => { control.disabled = true; });
     preview.setAttribute('aria-busy', 'true');
     messages.textContent = '正在准备输出…';
@@ -326,7 +337,7 @@ const exhibitionArchive = (() => {
     } finally {
       printRoot.remove();
       stylesheet?.remove();
-      controls.forEach(control => { control.disabled = false; });
+      controls.forEach(control => { control.disabled = previouslyDisabled.includes(control); });
       preview.removeAttribute('aria-busy');
       release();
     }
@@ -334,7 +345,7 @@ const exhibitionArchive = (() => {
 
   document.querySelector('#main').addEventListener('click', event => {
     const toOutput = event.target.closest('[data-output]');
-    if (toOutput) outputType = toOutput.dataset.output;
+    if (toOutput && toOutput.getAttribute('href')==='#archive') outputType = toOutput.dataset.output;
     const target = event.target.closest('[data-archive]');
     if (!target) return;
     const wrap = target.closest('.archive-page');
@@ -347,6 +358,7 @@ const exhibitionArchive = (() => {
       wrap.querySelector('[data-food-info]').scrollIntoView({block:'nearest'});
     }
     if (action === 'template') {
+      if(target.dataset.template==='a5' && a5Locked(archiveData)) return;
       outputType = target.dataset.template;
       wrap.querySelectorAll('[data-template]').forEach(control => control.setAttribute('aria-pressed', String(control === target)));
       renderOutput(wrap.querySelector('.archive-preview'), archiveData, archiveToken, outputType,null,stateForExport);

@@ -1,0 +1,116 @@
+const questionnaireUI = (() => {
+  const { stages, symptoms, regions } = ecologyData;
+  const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const pageList = stages.flatMap((stage,index)=>stage.pages.map((fields,part)=>({
+    ...stage, index, part, fields, count:stage.pages.length, id:fields[0]?.key ?? 'review'
+  })));
+  const sources = questionnaireKnowledge.sources;
+  const sourceLinks = items=>items.map(([label,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`).join(' · ');
+  const introduction = () => `<details class="ecology-info questionnaire-sources"><summary>问卷依据与使用范围</summary>
+    <p>参考 Bristol、GSRS、Rome IV、食物频率问卷及生活方式与药物暴露研究，简化记录饮食、肠道感受与生活背景，作为微生态模拟的输入。</p>
+    <p>本问卷未经过独立临床信效度验证，不能替代完整量表、诊断或真实菌群检测。</p><p>${sourceLinks(sources)}</p></details>`;
+  const stoolPaths=[
+    'M18 29a7 8 0 1 0 1 0m14-9a7 7 0 1 0 1 0m2 22a7 7 0 1 0 1 0m12-11a8 7 0 1 0 1 0m14-10a7 7 0 1 0 1 0m2 22a8 7 0 1 0 1 0m13-12a6 7 0 1 0 1 0',
+    'M17 23q5-9 15-5q8-7 15 0q10-6 17 1q12-2 15 5q14 3 10 13q-4 8-16 6q-7 8-17 2q-7 6-15 0q-10 7-17-1q-13 2-15-8q-3-9 8-13Z',
+    'M10 32q2-13 19-15q11-3 20 0q13-2 25 2q17 4 16 15t-13 12H23Q9 43 10 32Z',
+    'M9 33q7-13 28-12q21 0 37 8q9 4 16 2q8-1 7 5q-2 7-13 9q-13 2-31-4q-21-7-33-1q-11 5-11-7Z',
+    'M8 25q0-8 12-10q12 0 13 8q-2 10-15 9q-10-1-10-7Zm34-7q5-7 15-3q11 4 6 11q-5 7-16 3q-9-3-5-11Zm25 23q2-9 15-9q13 0 12 7q-2 10-16 10q-13 0-11-8ZM19 43q3-8 15-7q14 0 15 8q0 8-16 8q-17 0-14-9Z',
+    'M7 29l12-6 4-7 10 3 8-5 12 4 9-7 10 4 5 6-7 5-16 2-6 6-13-3-12 6-10-2Zm51 7 8-2 5 3 9-5 13 6-6 9-12-1-7 5-9-4Zm-43 7 6-4 12 3 12-3 8 7-7 6-19 1Z',
+    'M8 29q-4-6 12-9q7-9 20-7q9 1 16-3q15 0 20 8q20 1 17 13q8 10-9 14q-9 10-24 6q-11 8-25 1q-17 1-19-7Q3 41 8 29Z'
+  ];
+  function stoolArt(index) {
+    return `<svg aria-hidden="true" viewBox="0 0 100 60"><path fill="${['#764b46','#865244','#a06648','#a3714e','#b7855d','#bf9063','#daa768'][index]}" d="${stoolPaths[index]}"/>${index===2?'<path d="M27 18l5 8-4 6m20-15 5 6-2 8m18-13 3 8-4 4" stroke="#6e4738" fill="none" stroke-width="2"/>':''}${index===3||index===6?'<path d="M21 30Q41 17 73 31" stroke="#fff" opacity=".45" fill="none" stroke-width="2" stroke-linecap="round"/>':''}</svg>`;
+  }
+  const scenePaths = {
+    antibiotic:'M5 18a4 4 0 0 1 0-6l7-7a4 4 0 0 1 6 6l-7 7a4 4 0 0 1-6 0zm4-10 6 6',
+    probiotic:'M4 15a8 8 0 0 1 16-6 8 8 0 0 1-16 6zm3-4h2m6-2h2m-5 6h1',
+    prebiotic:'M5 18C5 10 11 6 19 4c0 8-5 14-14 14zm2-2 8-8',
+    otherDrug:'M8 3h8v4H8zm-2 7 2-3h8l2 3v10H6zm3 5h6m-3-3v6',
+    smoking:'M3 14h16v4H3zm13 0v4m1-7c3-1 1-3 3-4m-7 4c3-2 1-4 3-6',
+    drinking:'M5 4h14l-2 9a5 5 0 0 1-5 4 5 5 0 0 1-5-4zm7 13v4m-4 0h8'
+  };
+  const sceneArt = (key,index)=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${scenePaths[key]}" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${index===0?'<path d="M4 20 20 4" stroke="currentColor" stroke-width="1.5"/>':''}</svg>`;
+  const action = (name,label,value)=>`<button type="button" class="ecology-quiet" data-${name}="${value}">${label}</button>`;
+  const note = (id,text) => `<div class="questionnaire-feedback" data-question-feedback="${id}" aria-live="polite"${text?'':' hidden'}>
+    <p>${text||''}</p>${action('knowledge-dismiss','关闭',id)}</div>`;
+
+  function question(field,answers,disabled=false) {
+    const {key,label,type,options,food,layout}=field;
+    const value=answers[key];
+    const content=questionnaireKnowledge.feedback(field,value);
+    const condition=field.showFollow ?? (food ? answer=>ecologyData.frequency.indexOf(answer)>0 : ()=>true);
+    const follow=field.follow?.length ? `<div class="questionnaire-follow" data-question-follow="${key}"${condition(value)?'':' hidden'}>
+      ${field.follow.map(child=>question(child,answers,!condition(value))).join('')}</div>` : '';
+    const clear=`<button type="button" class="ecology-quiet questionnaire-clear" data-ecology-clear="${key}"${value==null?' hidden':''}>清除回答</button>`;
+    if(layout==='slider') return `<fieldset class="ecology-question questionnaire-slider"><legend>${label}</legend>
+      <div class="questionnaire-slider-value"><output for="ecology-${key}" data-slider-value="${key}">${value==null?'未填写':escape(value)+' '+field.unit}</output>
+      ${clear}</div><input class="questionnaire-track" id="ecology-${key}" name="${key}" aria-label="${label}（${field.unit}）"
+        type="range" min="${field.min}" max="${field.max}" step="${field.step}" value="${escape(value??field.start)}" data-neutral="${value==null}">
+      <div class="questionnaire-scale"><span>${field.min} ${field.unit}</span><span>${field.max} ${field.unit}</span></div>${note(key,content)}</fieldset>`;
+    if(options) {
+      const legend=food ? `<span class="ecology-food-legend">${ecologyArt(food.id)}<span>${label}<small>代表食物：${food.representativeFoods}</small></span></span>` : label;
+      return `<fieldset class="ecology-question ${food?'diet-question':''}"><legend>${legend}</legend>
+        <div class="ecology-choices ${layout==='stool'?'questionnaire-stool':layout==='scene'?'questionnaire-scenes':food?'questionnaire-frequency':''}">
+        ${options.map((option,index)=>{
+          const multi=type==='multi';
+          const checked=multi?value?.includes(option):value===option;
+          return `<label><input type="${multi?'checkbox':'radio'}" name="${key}" value="${escape(option)}" ${checked?'checked':''}>
+            <span>${layout==='stool'?stoolArt(index)+'<b>'+ (index+1)+' 型</b>':layout==='scene'?sceneArt(key,index):''}
+            ${field.labels?.[index]??option}</span></label>`;
+        }).join('')}</div>${clear}${note(key,content)}${follow}</fieldset>`;
+    }
+    return `<div class="ecology-question"><label for="ecology-${key}">${label}</label>
+      <input class="ecology-input" id="ecology-${key}" name="${key}" type="${type}" value="${escape(value??'')}" ${disabled?'disabled':''}
+      ${type==='number'?`min="${field.min}" max="${field.max}" step="${field.step}" inputmode="decimal"`:'maxlength="100" autocomplete="off"'}>${note(key,content)}</div>`;
+  }
+  function bodyPanel(answers,region,key) {
+    const active=symptoms.find(item=>item.key===key);
+    const value=answers.symptomDays?.[key];
+    const savedRegion=answers.symptomRegions?.[key];
+    return `<div class="questionnaire-symptoms">${symptoms.map(symptom=>`<button type="button" data-symptom="${symptom.key}" aria-pressed="${symptom.key===key}">${symptom.label}${answers.symptomDays?.[symptom.key]!=null?' · '+answers.symptomDays[symptom.key]+'天':''}</button>`).join('')}</div>
+      <p><b>${active.label}</b> · ${region}</p><p class="ecology-muted">${active.description}</p>
+      ${savedRegion && savedRegion!==region?`<p class="ecology-muted">原记录部位：${escape(savedRegion)}。重新选择天数可更新部位。</p>`:''}
+      <div class="ecology-choices questionnaire-days" role="group" aria-label="${active.label}过去七天出现天数">${Array.from({length:8},(_,day)=>
+        `<label><input type="radio" name="symptomDays" data-symptom-days="${key}" value="${day}" ${value===day?'checked':''}><span>${day} 天</span></label>`).join('')}</div>
+      <button type="button" class="ecology-quiet questionnaire-clear" data-ecology-clear="symptomDays"${value==null?' hidden':''}>清除这项天数</button>
+      ${note('symptomDays',questionnaireKnowledge.feedback({key:'symptomDays'},value))}`;
+  }
+  function body(answers,region,key) {
+    return `<fieldset class="ecology-question questionnaire-body"><legend>过去 7 天的腹部感受</legend>
+      <p class="ecology-muted">点选部位查看症状，再记录某项感受出现了几天。</p>
+      <div class="questionnaire-torso">
+        <svg aria-hidden="true" viewBox="0 0 220 194" preserveAspectRatio="none"><path d="M40 4h140c-18 34-20 52-12 75 9 27 24 61 29 109H23c5-48 20-82 29-109 8-23 6-41-12-75Z" fill="#e7efe1" stroke="#afc1a5" stroke-width="2"/><path d="M83 35v122m54-122v122M61 74h98M55 116h110" stroke="#b4c7ac" fill="none" stroke-dasharray="3 5"/><circle cx="110" cy="104" r="3" fill="#9bad91"/></svg>
+        <div class="questionnaire-torso-grid">${regions.map(name=>`<button type="button" data-region="${name}" aria-pressed="${region===name}">${name}</button>`).join('')}</div>
+      </div><div data-body-panel>${bodyPanel(answers,region,key)}</div></fieldset>`;
+  }
+  function hasAnswer(answers,field) {
+    if (field.layout==='body') return Object.keys(answers.symptomDays??{}).length>0;
+    const value=answers[field.key];
+    return value!=null && value!=='' && (!Array.isArray(value)||value.length>0);
+  }
+  function progress(answers,page) {
+    const all=pageList.flatMap(item=>item.fields);
+    const count=all.filter(field=>hasAnswer(answers,field)).length;
+    const current=stages[page.index].pages.flat().length;
+    return {count,total:all.length,current,percent:Math.round(100*count/all.length)};
+  }
+  function review(answers) {
+    return '<ul class="questionnaire-review">'+stages.slice(0,-1).map((stage,index)=>{
+      const fields=stage.pages.flat();
+      const count=fields.filter(field=>hasAnswer(answers,field)).length;
+      return `<li><span><b>${stage.title}</b><small>已回答 ${count} / ${fields.length} 题</small></span>
+        <button type="button" data-review-stage="${index}" aria-label="检查${stage.title}">检查</button></li>`;
+    }).join('')+'</ul>';
+  }
+  function progressText(stats) {
+    return '已回答 '+stats.count+' / '+stats.total+' 题 · '+stats.percent+'% · 还剩 '+(stats.total-stats.count)+' 题';
+  }
+  function observations(answers) {
+    const results=questionnaireRules.observations(answers);
+    if(!results.length) return '';
+    return `<section class="questionnaire-observations"><h2>个人生态组合观察</h2>
+      ${results.map(item=>`<article><h3>${item.title}</h3><p><strong>你的记录</strong> ${item.answers.map(escape).join('；')}</p>
+        <p>${item.explanation}</p><p class="muted">${item.caveat}</p><small>${sourceLinks(item.refs)}</small></article>`).join('')}</section>`;
+  }
+  return {pageList,question,body,bodyPanel,progress,progressText,introduction,observations,review};
+})();
