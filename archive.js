@@ -61,9 +61,9 @@ const exhibitionArchive = (() => {
   const brand = title => '<div class="archive-brand"><b>BioBalance</b><small>Personal Ecology Specimen</small><strong>' + title + '</strong></div>';
   const pair = (a,b) => '<div><dt>' + a + '</dt><dd>' + b + '</dd></div>';
 
-  function flow(data, compact = false) {
+  function flow(data) {
     const m = data.management;
-    return '<ol class="archive-flow' + (compact ? ' compact-flow' : '') + '">' +
+    return '<ol class="archive-flow">' +
       [['提出需求', m.mode >= 0],['AI 分析',m.analysis > 0],['选择模式',m.mode >= 0],['光电胶囊',m.receipt > 0],
         ['工程菌响应',m.receipt === 2],['生态反馈',m.completed]].map(([name,done]) =>
         '<li class="' + (done ? 'done' : '') + '"><span>' + (done ? '✓' : '○') + '</span> ' + name + '</li>').join('') + '</ol>';
@@ -107,21 +107,61 @@ const exhibitionArchive = (() => {
         food.name + '"') : ecologyArt(food.id)).join('') || '<span>本次没有食玩记录</span>') + '</div></div>';
   }
 
+  const marks = {
+    target: 'M12 3v18M3 12h18M12 6l6 6-6 6-6-6z',
+    settings: 'M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11M9 3v6m5 0v6m-8 0v6',
+    capsule: 'M6 18a4 4 0 0 1 0-6l6-6a4 4 0 0 1 6 6l-6 6a4 4 0 0 1-6 0zm3-9 6 6',
+    microbe: 'M6 17a4 4 0 0 1 0-6l5-5a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0zM5 9l-2-2m7-2V2m8 6 3-1m-6 9 2 2M9 19v3m-5-8H1',
+    person: 'M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0zm-3 13v-2a7 7 0 0 1 14 0v2z',
+    analysis: 'M9 4a4 4 0 0 0-6 4 4 4 0 0 0 0 7 5 5 0 0 0 9 4 5 5 0 0 0 9-4 4 4 0 0 0 0-7 4 4 0 0 0-6-4H9zm3 1v14m-5-8h2m6 2h2',
+    chart: 'M3 3v18h18M7 17v-4m5 4V9m5 8V5'
+  };
+  const mark = name => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${marks[name]}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  function cardTemplate(data, id, status, qr) {
+    const m = data.management;
+    const eaten = foodRows(data).filter(item => item.count > 0);
+    const stats = [
+      ['target','我的调节目标',status.goal,m.mode >= 0],
+      ['settings','我选择的代谢模式',status.mode,m.mode >= 0],
+      ['capsule','光电胶囊授权',m.auth ? (m.receipt === 1 || m.receipt === 2 ? '已授权执行' : '已授权监测') : '未授权',m.auth],
+      ['microbe','工程菌响应',status.response,m.receipt === 1 || m.receipt === 2]
+    ];
+    const steps = [
+      ['person','提出需求',m.mode >= 0], ['analysis','AI 分析',m.analysis > 0],
+      ['capsule','光电胶囊',m.receipt > 0], ['microbe','工程菌响应',m.receipt === 2], ['chart','生态反馈',m.completed]
+    ];
+    return `<article class="specimen specimen-card">
+      <div class="specimen-masthead"><div><b><i aria-hidden="true">✦</i> BioBalance</b><small>Est. 2037</small></div>
+        <div>Personal Ecology Specimen<small>个人微生态资源样本</small></div></div>
+      <div class="specimen-card-grid"><div class="specimen-card-left">
+        <div class="specimen-hero"><div><h2>微生态身份卡</h2><p>Microecology ID Card</p>
+          <small>生态编号</small><b class="specimen-id">${id.displayId}</b><p class="specimen-date">生成时间　${id.dateTime}</p></div>
+          ${ecologyFingerprint.specimen(data)}</div>
+        <section class="specimen-diet"><div><h3>饮食资源构成</h3><div class="specimen-food-icons">
+          ${eaten.map(({food}) => ecologyArt(food.id)).join('') || '<small>尚无食物记录</small>'}</div></div>
+          <div class="specimen-food-count"><small>已记录饮食资源类别</small><strong>${eaten.length}</strong> / 13</div></section>
+        <section class="specimen-process"><h3>我的协同过程 <small>（模拟）</small></h3>
+          <ol>${steps.map(([icon,label,done]) => `<li class="${done ? 'done' : ''}" aria-label="${label}${done ? '已完成' : '未完成'}"><span>${mark(icon)}</span>${label}</li>`).join('')}</ol></section>
+      </div><div class="specimen-card-right">
+        <section class="specimen-interaction"><div><h3>我的微生态协同记录</h3><p>My Microbiome Interaction</p></div>
+        <dl>${stats.map(([icon,label,value,done]) => `<div class="${done ? 'done' : ''}">${mark(icon)}<div><dt>${label}</dt><dd>${value}</dd></div></div>`).join('')}</dl></section>
+        <div class="specimen-scan"><small>扫码重新探索<br>我的生态世界 →</small>${qr}</div>
+      </div></div>
+    </article>`;
+  }
+
   function templates(data, qr, type, privateData, state) {
     const id = identity(data);
     const status = describe(data);
-    const art = ecologyFingerprint.render(data, type === 'label', type === 'label');
-    const foodIcons = foodRows(data).filter(item => item.count > 0);
-    if (type === 'card') return '<article class="specimen specimen-card">' + brand('微生态身份卡') +
-      '<div class="specimen-card-grid"><div><b class="specimen-id">' + id.displayId + '</b><small>' + id.dateTime + '</small>' + art +
-      '</div><div><h3>我的微生态协同记录</h3><dl>' + pair('目标',status.goal) + pair('模式',status.mode) +
-      pair('胶囊', (data.management.auth ? '已授权 · ' : '未授权 · ') + (data.management.receipt ? status.capsule : '待触发')) + pair('工程菌',status.response) + '</dl></div><div class="specimen-code">' + qr + '<small>扫码重新探索</small></div></div>' +
-      '<div class="specimen-diet">' + foodIcons.map(({food}) => ecologyArt(food.id)).join('') +
-      '<small>饮食资源 ' + foodIcons.length + ' / 13 类 · 2037 情境模拟</small></div>' + flow(data,true) + '</article>';
-    if (type === 'label') return '<article class="specimen specimen-label">' + brand('') +
-      '<div class="label-identity"><div><b>' + id.displayId + '</b><small>' + id.day + '</small></div>' + art + '</div>' +
-      '<p>' + (status.participated ? '模式 ' + status.mode + ' · ' + (data.management.auth ? '已授权' : '未授权') +
-      '<br>' + status.response : '尚未参与协同管理') + '</p>' + qr + '<small>扫码查看生态档案 · 模拟</small></article>';
+    if (type === 'card') return cardTemplate(data, id, status, qr);
+    if (type === 'label') return `<article class="specimen specimen-label">
+      <div class="label-brand"><b>BioBalance</b><small>Personal Ecology Specimen</small><small>个人微生态资源样本</small></div>
+      <div class="label-identity"><b>${id.displayId}</b><small>生成时间 ${id.dateTime}</small></div>
+      ${ecologyFingerprint.specimen(data, true)}
+      ${qr}<small class="label-scan">扫码重新探索你的生态世界</small>
+    </article>`;
+    const art = ecologyFingerprint.render(data);
     const shareable = state?.events.filter(event => event.decision &&
       (codes.includes(event.decision.action) || event.decision.action === 'missing')) ?? [];
     const pages = ['<article class="specimen specimen-a5">' + brand('个人生态档案') +
