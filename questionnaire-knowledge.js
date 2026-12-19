@@ -5,13 +5,6 @@ const questionnaireKnowledge = (() => {
     ['Rome IV 评价框架','https://theromefoundation.org/questionnaires/'],
     ['NIH 食物频率问卷（FFQ）','https://epi.grants.cancer.gov/dietary-assessment-primer/profiles/questionnaire/']
   ];
-  const evidence = [
-    ['膳食纤维与肠道微生物研究','https://doi.org/10.1016/j.chom.2018.05.012'],
-    ['发酵食品共识','https://doi.org/10.1038/s41575-020-00390-5'],
-    ['益生元共识','https://doi.org/10.1038/nrgastro.2017.75'],
-    ['抗生素暴露研究','https://doi.org/10.1038/s41564-018-0257-9'],
-    ['微生物与生活方式背景研究','https://doi.org/10.1038/nature18966']
-  ];
   const notes = {
     age:'年龄是解释饮食和生活方式的背景变量。单凭年龄无法判断个人菌群组成或多样性。',
     sex:'生理性别可以作为研究中的背景变量，但个人饮食、用药及其他因素也需要一起考虑。',
@@ -33,6 +26,8 @@ const questionnaireKnowledge = (() => {
     otherDrug:'一些药物在研究中与微生物差异有关。用药指征、饮食变化及其他因素也可能共同影响结果。',
     otherDrugName:'药物名称可以帮助区分用药背景。问卷不会据此建议停药，也不会将该信息加入公开档案。',
     smoking:'吸烟研究通常结合暴露时间、饮食等因素分析。单次问卷记录无法说明个人菌群变化。',
+    cigarettesPerDay:'平均支数描述吸烟日暴露强度，需与吸烟天数及累计年数一起看，无法推算个人菌群变化。',
+    smokingYears:'累计年数用于交代长期暴露。若每日吸烟量随时间变化，不能直接把当前支数套用到整个时期。',
     smokingDays:'实际吸烟天数补充了暴露频率信息。天数与吸烟量不同，不能互相替代或推断个体影响。',
     drinking:'饮酒天数描述接触频率，无法说明每次饮酒量。相关研究通常会同时考虑量和整体生活方式。',
     drinkingDays:'具体天数可用来保留比区间更细的记录。观察不同饮酒背景时还需要考虑饮品与饮用量。',
@@ -43,14 +38,35 @@ const questionnaireKnowledge = (() => {
   };
   function feedback(field,value) {
     if (value == null || value === '' || Array.isArray(value) && !value.length) return '';
-    if (field.food) return (value === ecologyData.frequency[0] ? '这一类已记录为不摄入。' : '') +
-      field.food.relation + '同类食物的成分不同，频率也不代表实际摄入量。';
-    if (field.layout === 'stool') return 'Bristol ' + value[0] + ' 型为「' +
-      ecologyData.stoolDetails[Number(value[0])-1] + '」。形态仅是观察转运情况的参考。';
-    if (field.key === 'antibiotic' && value === '没有') return '本次记录为过去 90 天未使用抗生素。这只说明该时间窗口的用药背景，无法判断菌群状态。';
+    if (value === '不确定' || value === '不愿透露') return '已记录你的选择。分析会保留不确定的状态，不会把它当作没有相关行为。';
+    if (field.food) {
+      if(value===ecologyData.frequency[0]) return '这一类明确记录为不摄入。其他同类底物仍可能来自你记录的其他食物，未回答的类别会单独保留。';
+      if(['greens','lemon','oats','soy'].includes(field.food.id)) return ({
+        greens:'蔬菜提供结构不同的多糖。纤维干预研究发现双歧杆菌组间差异，但每周次数不等于纤维克数。',
+        lemon:'部分水果提供果胶，可被菌群降解并参与发酵。水果种类和份量会改变底物构成。',
+        oats:'部分全谷物提供 β-葡聚糖或抗性淀粉。它们可以进入结肠，参与短链脂肪酸相关发酵。',
+        soy:'部分豆类含低聚糖。双歧杆菌等可利用部分低聚糖，代谢产物也可能被其他微生物利用。'
+      })[field.food.id];
+      if (['yogurt','kimchi'].includes(field.food.id)) return '发酵食品可能带来乳酸等产物。小型随机饮食研究观察到多样性变化，但无法归因于某种食品。';
+      if (field.food.id==='burger') return '超加工饮食试验观察到能量摄入差异。这个结果不提供具体菌群升降，也无法由每周次数直接推算。';
+      return field.food.relation+' 每周次数只描述暴露频率，无法推算个人代谢量。';
+    }
+    if (field.layout === 'stool') {
+      const type=Number(value[0]);
+      const meaning=type<=2?'偏干硬可提供较低含水量的线索':type>=6?'糊状或水样可提供较高含水量的线索':'这是形态描述，不代表转运时间已测量';
+      return 'Bristol '+type+' 型。'+meaning+'；Gut 的人体研究发现分型与菌群组成相关。';
+    }
+    if (field.key === 'antibiotic') return value==='没有'?'本次记录为过去 90 天未使用。这个时间窗口无法代表长期暴露或菌群状态。':
+      '纵向人体研究发现某些抗生素可改变群落，恢复速度因药物与个体而异。可补充用药时间和药名。';
+    if (field.key==='smoking') return value.startsWith('过去 30 天') ? '吸烟人群研究观察到 Prevotella 等类群差异；方向并不完全一致，不能套用到个人。':
+      '既往与当前吸烟需要分开记录。队列比较的是人群菌群差异，无法据此判断你的菌群。';
+    if (field.key==='drinking') return value==='0 天'?'零天是明确的近期记录，不能代表长期饮酒史或个人短链脂肪酸水平。':
+      '部分人体研究观察到饮酒与粪便短链脂肪酸相关。天数记录暴露频率，不能替代饮用量。';
+    if (field.key==='exercise') return '部分运动研究报告了丁酸相关微生物差异，但每周运动次数不足以确定训练强度或持续时间。';
+    if (field.key==='sleep') return '小型人体研究观察到睡眠效率与菌群多样性相关。自述睡眠时长无法推算个人菌群。';
     if (field.key === 'symptomDays' && Number(value) === 0) return '你记录了这项感受在过去 7 天未出现。零天是明确回答，与尚未记录或不确定不同。';
     if (value === '不确定' || value === '不愿透露') return '已记录你的选择。组合观察会跳过无法确认的值，不会把它当作没有相关行为。';
     return notes[field.key] ?? '';
   }
-  return { sources, evidence, feedback };
+  return { sources, feedback };
 })();

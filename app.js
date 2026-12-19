@@ -309,6 +309,7 @@ function render() {
     return key !== 'exception' || ['paused','review'].includes(state.stage) || ended();
   }).map(([key,[name,symbol]]) => `<a href="#${key}" ${route === key ? 'aria-current="page"' : ''}>${icon(symbol)}${name}</a>`).join('');
   main.innerHTML = views[route](shared ? location.hash.slice('#archive/'.length) : view);
+  main.toggleAttribute('data-personal-output-locked', !shared && !exhibitionArchive.simulationCompleted(state));
   designer.render(route, shared ? 'shared' : view);
 }
 function revoke() {

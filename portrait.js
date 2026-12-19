@@ -262,18 +262,26 @@ const mountPortrait = (() => {
       else answers[key]=input.value;
       const sliderOutput=main.querySelector(`[data-slider-value="${key}"]`);
       if(sliderOutput) {
-        sliderOutput.value=input.value+' '+field.unit;
-        input.dataset.neutral='false';
+        const track=main.querySelector(`#ecology-${key}`);
+        const entry=main.querySelector(`#ecology-${key}-number`);
+        const value=answers[key];
+        sliderOutput.value=value==null?'未填写':value+' '+field.unit;
+        track.dataset.neutral=String(value==null);
+        if(input!==track) track.value=value??field.start;
+        if(input!==entry) entry.value=value??'';
       }
       const clear=main.querySelector(`[data-ecology-clear="${key}"]`);
       if(clear) clear.hidden=answers[key]==null;
       const follow=main.querySelector(`[data-question-follow="${key}"]`);
       if(follow) {
-        const show=field.showFollow ? field.showFollow(answers[key]) : frequency.indexOf(answers[key])>0;
+        const show=field.showFollow ? field.showFollow(answers[key],answers) : frequency.indexOf(answers[key])>0;
         follow.hidden=!show;
         follow.querySelectorAll('input').forEach(child=>{
-          child.disabled=!show;
-          if(!show) {
+          const spec=field.follow.find(item=>item.key===child.name);
+          const visible=show && (!spec?.when || spec.when(answers[key]));
+          child.disabled=!visible;
+          child.closest('[data-follow-item]').hidden=!visible;
+          if(!visible) {
             delete answers[child.name];
             child.value='';
             const note=follow.querySelector(`[data-question-feedback="${child.name}"]`);

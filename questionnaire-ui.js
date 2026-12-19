@@ -39,12 +39,18 @@ const questionnaireUI = (() => {
     const value=answers[key];
     const content=questionnaireKnowledge.feedback(field,value);
     const condition=field.showFollow ?? (food ? answer=>ecologyData.frequency.indexOf(answer)>0 : ()=>true);
-    const follow=field.follow?.length ? `<div class="questionnaire-follow" data-question-follow="${key}"${condition(value)?'':' hidden'}>
-      ${field.follow.map(child=>question(child,answers,!condition(value))).join('')}</div>` : '';
+    const follow=field.follow?.length ? `<div class="questionnaire-follow" data-question-follow="${key}"${condition(value,answers)?'':' hidden'}>
+      ${field.follow.map(child=>{
+        const hidden=!condition(value,answers) || (child.when&&!child.when(value));
+        return `<div data-follow-item="${child.key}"${hidden?' hidden':''}>${question(child,answers,hidden)}</div>`;
+      }).join('')}</div>` : '';
     const clear=`<button type="button" class="ecology-quiet questionnaire-clear" data-ecology-clear="${key}"${value==null?' hidden':''}>清除回答</button>`;
     if(layout==='slider') return `<fieldset class="ecology-question questionnaire-slider"><legend>${label}</legend>
       <div class="questionnaire-slider-value"><output for="ecology-${key}" data-slider-value="${key}">${value==null?'未填写':escape(value)+' '+field.unit}</output>
-      ${clear}</div><input class="questionnaire-track" id="ecology-${key}" name="${key}" aria-label="${label}（${field.unit}）"
+      ${clear}</div><label class="questionnaire-direct">直接输入（${field.unit}）
+        <input class="ecology-input" id="ecology-${key}-number" name="${key}" data-slider-entry type="number"
+          min="${field.min}" max="${field.max}" step="${field.step}" inputmode="${field.step<1?'decimal':'numeric'}"
+          placeholder="未填写" value="${escape(value??'')}"></label><input class="questionnaire-track" id="ecology-${key}" name="${key}" aria-label="${label}（${field.unit}）"
         type="range" min="${field.min}" max="${field.max}" step="${field.step}" value="${escape(value??field.start)}" data-neutral="${value==null}">
       <div class="questionnaire-scale"><span>${field.min} ${field.unit}</span><span>${field.max} ${field.unit}</span></div>${note(key,content)}</fieldset>`;
     if(options) {
@@ -105,12 +111,41 @@ const questionnaireUI = (() => {
   function progressText(stats) {
     return '已回答 '+stats.count+' / '+stats.total+' 题 · '+stats.percent+'% · 还剩 '+(stats.total-stats.count)+' 题';
   }
-  function observations(answers) {
-    const results=questionnaireRules.observations(answers);
-    if(!results.length) return '';
-    return `<section class="questionnaire-observations"><h2>个人生态组合观察</h2>
-      ${results.map(item=>`<article><h3>${item.title}</h3><p><strong>你的记录</strong> ${item.answers.map(escape).join('；')}</p>
-        <p>${item.explanation}</p><p class="muted">${item.caveat}</p><small>${sourceLinks(item.refs)}</small></article>`).join('')}</section>`;
+  function evidenceCard(id) {
+    const study=microbiomeEvidence.studies[id];
+    const links=[
+      study.pmid ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${study.pmid}/" target="_blank" rel="noopener noreferrer">PubMed ${study.pmid}</a>`:'',
+      study.doi ? `<a href="https://doi.org/${study.doi}" target="_blank" rel="noopener noreferrer">DOI ${study.doi}</a>`:''
+    ].filter(Boolean);
+    return `<div class="microbiome-study"><b>${study.title}</b>
+      <small>${[study.journal,study.year,study.design,study.sample].filter(Boolean).join(' · ')}</small>
+      <p>${study.result}</p>
+      ${study.metrics?'<dl class="microbiome-metrics">'+study.metrics.map(([metric,value])=>`<div><dt>${metric}</dt><dd>${value}</dd></div>`).join('')+'</dl>':''}
+      <p class="muted">${study.limit}</p><small>${links.join(' · ')}</small></div>`;
   }
-  return {pageList,question,body,bodyPanel,progress,progressText,introduction,observations,review};
+  function insight(item,print=false) {
+    const title=escape(item.title);
+    const trail=item.path ? `<figure class="microbiome-path"><figcaption>研究关联／候选机制示意</figcaption><ol>${microbiomeEvidence.paths[item.path].map(step=>'<li>'+step+'</li>').join('')}</ol></figure>` : '';
+    const header=print?`<h3>${title}</h3>`:`<summary><strong>${title}</strong><span>${escape(item.meaning)}</span></summary>`;
+    return `<${print?'article':'details'} class="microbiome-insight">${header}
+      <div class="microbiome-insight-body"><h4>你的记录 · 已知事实</h4><p>${item.facts.map(escape).join('；')}</p>
+      <h4>微生物关联 · 研究层面</h4><p>${item.process}</p>
+      ${item.taxa.length?'<dl class="microbiome-taxa">'+item.taxa.map(name=>`<div><dt><i>${name}</i></dt><dd>${microbiomeEvidence.taxa[name]}</dd></div>`).join('')+'</dl>':''}
+      ${trail}<h4>研究发现与原始研究</h4>${item.studies.map(evidenceCard).join('')}
+      <h4>对你的意义 · 待验证假设</h4><p>${escape(item.meaning)}</p>
+      <h4>证据边界与个体验证</h4><p>${item.boundary} ${item.verify}</p></div></${print?'article':'details'}>`;
+  }
+  function observations(answers) {
+    const groups=microbiomeRules.analyse(answers);
+    if(!groups.single.length&&!groups.combined.length) return '';
+    const group=(title,items)=>items.length?`<section><h3>${title} <small>${items.length} 项</small></h3>${items.map(item=>insight(item)).join('')}</section>`:'';
+    return `<section class="questionnaire-observations"><h2>个人微生态关联分析</h2>
+      <p>展开条目可查看论文、研究设计、结果和个体验证所需的信息。</p>
+      ${group('多因素组合',groups.combined)}${group('单因素关联',groups.single)}</section>`;
+  }
+  function printableInsights(answers) {
+    const {combined,single}=microbiomeRules.analyse(answers);
+    return [...combined,...single].map(item=>insight(item,true));
+  }
+  return {pageList,question,body,bodyPanel,progress,progressText,introduction,observations,review,printableInsights};
 })();

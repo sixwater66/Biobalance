@@ -14,7 +14,7 @@ DESIGN = ROOT / "design.json"
 MAX_BYTES = 8 * 1024 * 1024
 ASSETS = {"index.html", "style.css", "app.js", "blueprint.js", "microbiome.webp",
           "designer.css", "designer.js", "portrait.js", "portrait-data.js", "portrait-art.js", "portrait.css", "design.json",
-          "questionnaire.css", "questionnaire-knowledge.js", "questionnaire-rules.js", "questionnaire-ui.js",
+          "microbiome-evidence.js", "microbiome-rules.js", "questionnaire.css", "questionnaire-knowledge.js", "questionnaire-rules.js", "questionnaire-ui.js",
           "session.js", "qr.js", "fingerprint.js", "archive.js", "archive.css", "print.css",
           "vendor/qrcode-generator.js", "vendor/html-to-image.js", "vendor/pdf-lib.js"}
 

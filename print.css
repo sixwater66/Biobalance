@@ -19,3 +19,8 @@
   #specimen-output .specimen-label { height: 39.7mm; }
   #specimen-output .specimen-a5 { height: 209.7mm; }
 }
+
+@media print {
+  .workspace:has([data-output-locked], [data-personal-output-locked]) { display:none !important; }
+  body:has([data-output-locked], [data-personal-output-locked])::after { content:"完成一轮微生态模拟后解锁打印。"; }
+}

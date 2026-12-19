@@ -49,3 +49,24 @@
 .questionnaire-review { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
 .questionnaire-review li { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid #dae4d0; border-radius:12px; padding:8px 12px; background:#fcfdf8; }
 .questionnaire-review small { display:block; color:#5a6852; }
+.questionnaire-direct { display:flex; flex-wrap:wrap; gap:8px; align-items:center; color:#52634e; font-size:13px; }
+.questionnaire-direct .ecology-input { width:110px; margin:0; }
+.microbiome-insight { margin:8px 0;padding:12px;border:1px solid #d8e1cf;border-radius:12px;background:#f5f7ef; }
+.microbiome-insight summary { cursor:pointer; }
+.microbiome-insight summary span { display:block;margin-top:4px;color:#455843;font-size:13px; }
+.microbiome-insight h4 { margin:14px 0 4px; }
+.microbiome-insight dl,.microbiome-insight figure { margin:6px 0; }
+.microbiome-insight dd { margin:0; }
+.microbiome-insight-body > p { margin:4px 0; }
+.microbiome-study { padding:8px;margin:6px 0;background:#fffdf6;border-inline-start:3px solid #8aa178; }
+.microbiome-study small { display:block;overflow-wrap:anywhere; }
+.microbiome-study p { margin:4px 0; }
+.microbiome-taxa,.microbiome-metrics { display:grid;gap:4px 10px;grid-template-columns:repeat(2,minmax(0,1fr));font-size:.9em; }
+.microbiome-taxa dt,.microbiome-metrics dt { font-weight:650;overflow-wrap:anywhere; }
+.microbiome-path { background:#e7efdf;padding:6px;border-radius:8px;font-size:.9em; }
+.microbiome-path ol { flex-wrap:wrap;display:flex;gap:4px 14px;margin:3px 0;padding:0;list-style:none; }
+.microbiome-path li:not(:last-child)::after { content:' →'; }
+.questionnaire-private-page .microbiome-insight { padding:3mm;font-size:2.6mm; }
+.questionnaire-private-page .microbiome-insight h4 { margin:2mm 0 .65mm; }
+.questionnaire-private-page .microbiome-insight p { font-size:inherit;margin:1mm 0; }
+@media(max-width:420px) { .microbiome-taxa,.microbiome-metrics { grid-template-columns:1fr; } }

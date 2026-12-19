@@ -66,7 +66,11 @@ const ecologyData = (() => {
       [scene('probiotic','目前益生菌补充剂的使用频率',supplement,{follow:[text('probioticName','补充剂名称（选填）')],showFollow:value=>supplement.slice(1,5).includes(value)}),
         scene('prebiotic','目前益生元补充剂的使用频率',supplement)],
       [scene('otherDrug','过去 90 天内使用过其他药物吗？',['无','正在使用','近期使用过','不确定'],{labels:['未使用','正在使用','过去 90 天使用过，目前未用','不确定'],showFollow:otherDrugUsed,follow:[text('otherDrugName','药物名称（选填）')]})],
-      [scene('smoking','过去 30 天的吸烟情况',['从未吸烟','曾经吸烟，过去 30 天未吸','过去 30 天吸烟 1–29 天','过去 30 天每天吸烟','不愿透露'],{follow:[number('smokingDays','过去 30 天实际吸烟天数（选填）',1,29)],showFollow:value=>value==='过去 30 天吸烟 1–29 天'}),
+      [scene('smoking','过去 30 天的吸烟情况',['从未吸烟','曾经吸烟，过去 30 天未吸','过去 30 天吸烟 1–29 天','过去 30 天每天吸烟','不愿透露'],{follow:[
+          {...number('smokingDays','过去 30 天实际吸烟天数（选填）',1,29),when:value=>value==='过去 30 天吸烟 1–29 天'},
+          {...number('cigarettesPerDay','近期吸烟日平均支数（选填）',1,100),when:value=>value.startsWith('过去 30 天')},
+          number('smokingYears','累计吸烟年数（选填）',0,100,.1)
+        ],showFollow:value=>value && (value.startsWith('过去 30 天') || value.startsWith('曾经吸烟'))}),
         scene('drinking','过去 28 天内饮酒天数',['0 天','1–3 天','4–11 天','12–27 天','28 天','不愿透露'],{follow:[number('drinkingDays','过去 28 天实际饮酒天数（选填）',1,28)],showFollow:value=>['1–3 天','4–11 天','12–27 天','28 天'].includes(value)})],
       [slider('sleep','过去 7 天平均每晚睡眠时长',0,24,.1,'小时',7),choice('routine','过去 7 天有几天入睡时间与平时相差超过 1 小时？',['0 天','1–2 天','3–4 天','5–7 天','不确定'])],
       [choice('exercise','过去 7 天进行至少 20 分钟运动几次？',['0 次','1–2 次','3–4 次','5 次及以上','不确定']),choice('pressure','过去 7 天压力感受（选填）',['较低','适中','较高','不愿透露'])]
