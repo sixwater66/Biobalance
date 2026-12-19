@@ -77,7 +77,7 @@ const mountPortrait = (() => {
     function question(field) {
       const { key, label, type, options, food } = field;
       const value = answers[key];
-      const legend = food ? `<span class="ecology-food-legend">${ecologyArt(food.id)}<span>${label}<small>代表食玩 · ${food.name}</small></span></span>` : label;
+      const legend = food ? `<span class="ecology-food-legend">${ecologyArt(food.id)}<span>${label}<small>代表食物：${food.representativeFoods}</small></span></span>` : label;
       if (options) {
         return `<fieldset class="ecology-question ${food ? 'diet-question' : ''}"><legend>${legend}</legend>
           <div class="ecology-choices ${field.vertical ? 'ecology-column' : ''}">${options.map(option => {
