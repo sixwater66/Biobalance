@@ -146,3 +146,8 @@
 .gut-zone .gut-options label { justify-content:center;text-align:center; }
 .gut-zone .gut-options input:checked + span { box-shadow:none; }
 @media(max-width:380px) { .gut-map { grid-template-columns:54px minmax(0,1fr); } }
+.microbiome-insight .microbiome-takeaway { color:#304d32; font-size:14px; line-height:1.55; }
+.microbiome-insight .microbiome-urgent { color:#842f26; }
+.microbiome-insight .microbiome-reference { margin-top:6px; }
+.microbiome-reference summary { color:#45633c; font-size:.9em; }
+.questionnaire-private-page .microbiome-takeaway { font-size:inherit; }

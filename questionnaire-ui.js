@@ -204,37 +204,34 @@ const questionnaireUI = (() => {
         <button type="button" data-review-stage="${index}" aria-label="检查${stage.title}">检查</button></li>`;
     }).join('')+'</ul>';
   }
-  function evidenceCard(id) {
+  function evidenceCard(id,print) {
     const study=microbiomeEvidence.studies[id];
-    const links=[
-      study.pmid ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${study.pmid}/" target="_blank" rel="noopener noreferrer">PubMed ${study.pmid}</a>`:'',
-      study.doi ? `<a href="https://doi.org/${study.doi}" target="_blank" rel="noopener noreferrer">DOI ${study.doi}</a>`:''
-    ].filter(Boolean);
-    return `<div class="microbiome-study"><b>${study.title}</b>
+    const url=study.pmid?`https://pubmed.ncbi.nlm.nih.gov/${study.pmid}/`:`https://doi.org/${study.doi}`;
+    const metrics=study.metrics?`<dl class="microbiome-metrics">${study.metrics.map(([name,value])=>`<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`:'';
+    const citation=`<a href="${url}" target="_blank" rel="noopener noreferrer">${study.title}</a>`;
+    return `<div class="microbiome-study"><p>${study.result}</p>
       <small>${[study.journal,study.year,study.design,study.sample].filter(Boolean).join(' · ')}</small>
-      <p>${study.result}</p>
-      ${study.metrics?'<dl class="microbiome-metrics">'+study.metrics.map(([metric,value])=>`<div><dt>${metric}</dt><dd>${value}</dd></div>`).join('')+'</dl>':''}
-      <p class="muted">${study.limit}</p><small>${links.join(' · ')}</small></div>`;
+      ${print?`<small>${citation}</small>${metrics}`:`<details class="microbiome-reference"><summary>论文原文${metrics?'和研究数据':''}</summary>
+        <small>${citation}</small>${metrics}</details>`}</div>`;
   }
+  const researchNote='解读依据你的问卷和人群研究。';
   function insight(item,print=false) {
     const title=escape(item.title);
-    const trail=item.path ? `<figure class="microbiome-path"><figcaption>研究关联／候选机制示意</figcaption><ol>${microbiomeEvidence.paths[item.path].map(step=>'<li>'+step+'</li>').join('')}</ol></figure>` : '';
-    const header=print?`<h3>${title}</h3>`:`<summary><strong>${title}</strong><span>${escape(item.meaning)}</span></summary>`;
+    const takeaway=`<span class="microbiome-takeaway${item.urgent?' microbiome-urgent':''}">${escape(item.meaning)}</span>`;
+    const trail=item.path ? `<figure class="microbiome-path"><figcaption>过程示意</figcaption><ol>${microbiomeEvidence.paths[item.path].map(step=>'<li>'+step+'</li>').join('')}</ol></figure>` : '';
+    const header=print?`<h3>${title}</h3><p>${takeaway}</p>`:`<summary><strong>${title}</strong>${takeaway}</summary>`;
+    const terms=item.taxa.length?`<dl class="microbiome-taxa">${item.taxa.map(name=>`<div><dt><i>${name}</i></dt><dd>${microbiomeEvidence.taxa[name]}</dd></div>`).join('')}</dl>`:'';
     return `<${print?'article':'details'} class="microbiome-insight">${header}
-      <div class="microbiome-insight-body"><h4>你的记录 · 已知事实</h4><p>${item.facts.map(escape).join('；')}</p>
-      <h4>微生物关联 · 研究层面</h4><p>${item.process}</p>
-      ${item.taxa.length?'<dl class="microbiome-taxa">'+item.taxa.map(name=>`<div><dt><i>${name}</i></dt><dd>${microbiomeEvidence.taxa[name]}</dd></div>`).join('')+'</dl>':''}
-      ${trail}<h4>研究发现与原始研究</h4>${item.studies.map(evidenceCard).join('')}
-      <h4>对你的意义 · 待验证假设</h4><p>${escape(item.meaning)}</p>
-      <h4>证据边界与个体验证</h4><p>${item.boundary} ${item.verify}</p></div></${print?'article':'details'}>`;
+      <div class="microbiome-insight-body"><h4>你的记录</h4><p>${item.facts.map(escape).join('；')}</p>
+      <h4>研究发现</h4>${item.studies.map(id=>evidenceCard(id,print)).join('')}
+      ${trail}${terms?(print?'<h4>研究涉及的细菌</h4>'+terms:`<details class="microbiome-reference"><summary>研究涉及的细菌</summary>${terms}</details>`):''}</div></${print?'article':'details'}>`;
   }
   function observations(answers) {
     const groups=microbiomeRules.analyse(answers);
     if(!groups.single.length&&!groups.combined.length) return '';
     const group=(title,items)=>items.length?`<section><h3>${title} <small>${items.length} 项</small></h3>${items.map(item=>insight(item)).join('')}</section>`:'';
-    return `<section class="questionnaire-observations"><h2>个人微生态关联分析</h2>
-      <p>展开条目可查看论文、研究设计、结果和个体验证所需的信息。</p>
-      ${group('多因素组合',groups.combined)}${group('单因素关联',groups.single)}</section>`;
+    return `<section class="questionnaire-observations"><h2>个人微生态关联分析</h2><p>${researchNote}</p>
+      ${group('多项回答一起看',groups.combined)}${group('按单项回答看',groups.single)}</section>`;
   }
   function printableInsights(answers) {
     const {combined,single}=microbiomeRules.analyse(answers);
