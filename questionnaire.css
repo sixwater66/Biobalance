@@ -109,3 +109,23 @@
 .diet-options-portion button:nth-child(1) .ecology-art { width:18px;height:18px; }
 .diet-options-portion button:nth-child(2) .ecology-art { width:24px;height:24px; }
 .diet-options-portion button:nth-child(3) .ecology-art { width:29px;height:29px; }
+.lifestyle-hero > svg { width:44px;height:44px;padding:6px;color:#5a774b; }
+.lifestyle-form .questionnaire-scenes label span { min-height:66px; }
+.lifestyle-form .lifestyle-week,.lifestyle-form .lifestyle-day-count { display:grid; }
+.lifestyle-week label:not(:last-child) span,.lifestyle-day-count label span { justify-content:center;padding-inline:2px;white-space:nowrap; }
+.lifestyle-week label:last-child { grid-column:1 / -1; }
+.lifestyle-day-count { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.lifestyle-frequency { display:grid!important; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.lifestyle-frequency label span { display:grid; justify-items:center; align-content:start; height:100%; padding:6px 2px; text-align:center; line-height:1.25; font-size:12px; }
+.lifestyle-frequency label i { display:block;width:12px;height:12px;margin:5px;border-radius:50%;background:#bac8a9; }
+.lifestyle-frequency label:nth-child(n+5) { grid-column:span 2; }
+.lifestyle-frequency label:nth-child(n+5) i { display:none; }
+.lifestyle-frequency input:checked + span i { background:#64824d; }
+.lifestyle-week label,.lifestyle-day-count label { justify-content:center;padding:2px; }
+.lifestyle-week input { position:absolute; width:1px;height:1px;opacity:0;pointer-events:none; }
+.lifestyle-week label span,.lifestyle-day-count label span { font-size:11px; }
+.lifestyle-week input:checked + span::after,.lifestyle-day-count input:checked + span::after { content:none; }
+.questionnaire-form.lifestyle-form .questionnaire-scenes label { padding:6px; }
+.questionnaire-form.lifestyle-form .ecology-choices label span { width:100%; }
+.questionnaire-form.lifestyle-form .ecology-choices label input:checked + span { background:transparent;box-shadow:none; }
+.questionnaire-form.lifestyle-form .questionnaire-scenes label span { background:transparent; }

@@ -1,10 +1,11 @@
 const microbiomeRules = (() => {
   const {foods}=ecologyData;
-  const {dietCount,labelValue}=questionnaireRules;
+  const {dietCount,labelValue,alcoholKey}=questionnaireRules;
   const tags={
     bowel7:'过去 7 天排便次数',bristol:'Bristol 形态',antibiotic:'过去 90 天抗生素',otherDrug:'其他药物',
-    probiotic:'益生菌补充剂',prebiotic:'益生元补充剂',smoking:'吸烟',smokingDays:'过去 30 天吸烟天数',
-    cigarettesPerDay:'吸烟日平均支数',smokingYears:'累计吸烟年数',drinking:'过去 28 天饮酒',
+    probiotic:'益生菌补充剂',prebiotic:'益生元补充剂',smoking:'吸烟',smokingDays:'过去 30 天吸烟天数（旧记录）',smokingWeek:'上周吸烟日',
+    antibioticWeek:'上周抗生素使用日',otherDrugWeekDays:'上周其他药物使用天数',
+    cigarettesPerDay:'吸烟日平均支数',smokingYears:'累计吸烟年数',drinking:'过去 28 天饮酒（旧记录）',
     drinkingDays:'过去 28 天饮酒天数',sleep:'平均每晚睡眠',exercise:'过去 7 天运动',routine:'入睡时间变化'
   };
   const unknown=['','不确定','不愿透露','偶尔','经常','很少'];
@@ -21,7 +22,8 @@ const microbiomeRules = (() => {
       const id=key.slice(5);
       return foods.find(food=>food.id===id).category+'：'+labelValue(key,a[key],a);
     }
-    return tags[key]+'：'+labelValue(key,a[key])+(unit[key]??'');
+    const value=labelValue(key,a[key]);
+    return tags[key]+'：'+(Array.isArray(value)?value.join('、'):value)+(unit[key]??'');
   }
   const contexts=['greens','lemon','oats','soy'];
   const smokingStates = ['过去 30 天吸烟 1–29 天','过去 30 天每天吸烟'];
@@ -33,6 +35,9 @@ const microbiomeRules = (() => {
   }
   function analyse(a) {
     const groups={single:[],combined:[]};
+    const alcohol=alcoholKey(a);
+    const alcoholFacts=alcohol==='diet-beer'?[alcohol]:[alcohol,'drinkingDays'];
+    const noAlcohol=alcohol==='diet-beer'?dietCount(a,'beer')===0:a.drinking==='0 天';
     const fiber=positive(a,contexts);
     const ferment=positive(a,['yogurt','kimchi']);
     const meal=foodKeys(fiber);
@@ -67,21 +72,21 @@ const microbiomeRules = (() => {
       '益生菌通常指特定菌株制剂，益生元是可被宿主微生物选择性利用的底物。',
       '补充剂记录用于区分主动使用与明确未使用；饮食中的发酵食品单独计算。','没有产品菌株、成分和剂量时，无法归因于某种微生物功能。',
       '可查看产品标示的菌株、底物成分、用量和使用天数。',['prebiotic'],'fermented');
-    if(known(a,'antibiotic')||known(a,'otherDrug')) single('药物暴露背景',['antibiotic','otherDrug'],[],
+    if(known(a,'antibiotic')||known(a,'otherDrug')) single('药物暴露背景',['antibiotic',...(ecologyData.antibioticUsed(a.antibiotic)?['antibioticWeek']:[]),'otherDrug',...(ecologyData.otherDrugUsed(a.otherDrug)?['otherDrugWeekDays']:[])],[],
       '药物可能通过不同作用路径改变群落组成或选择压力，作用谱取决于具体药物。',
       ecologyData.antibioticUsed(a.antibiotic)?'你报告了近期抗生素使用；药物种类与距用药的时间会影响和研究结果比较。':'现有回答可说明记录时段中的用药背景；它不会补齐未答的药物信息。',
       '问卷不能确定是否已经变化、何时恢复，也不提供停药依据。','比较前后样本需要明确药物、疗程和用药指征。',['antibiotic','drugs']);
     if(known(a,'smoking')) {
       const current=smokingStates.includes(a.smoking);
-      single('烟草暴露与肠道微生态',['smoking',...(current?['smokingDays','cigarettesPerDay']:[]),'smokingYears'],smokingTaxa,
+      single('烟草暴露与肠道微生态',['smoking',...(current?[a.smokingWeek?'smokingWeek':'smokingDays','cigarettesPerDay']:[]),'smokingYears'],smokingTaxa,
         '候选路径包括活性氧应答和烟草成分处理；部分功能来自群落序列推测（机制假设）。',
         current?'你报告近期吸烟，可参考当前吸烟者的人群比较；可选支数与年数用于描述暴露量。':'你的记录没有表明近期吸烟。既往暴露与从未吸烟应分别解读。',
         '不同研究方向不一致，个体相对丰度、氧化应激和硫化氢水平未知。',
         '更充分的暴露记录以及粪便检测才有助于检验群落及代谢差异。',['tobaccoReview','tobacco'],'smoke');
     }
-    if(known(a,'drinking')) single('饮酒记录与短链脂肪酸',['drinking','drinkingDays'],[],
+    if(found(a,alcohol)) single('饮酒记录与短链脂肪酸',alcoholFacts,[],
       '健康男性样本中，饮酒暴露与部分短链脂肪酸指标和菌群组成相关。',
-      a.drinking==='0 天'?'你明确记录过去 28 天未饮酒。这个时间窗口无法说明长期饮酒史。':'饮酒天数说明暴露频率；每次饮酒量和长期饮酒史尚未确定。',
+      noAlcohol?'你明确记录在所问时段没有饮酒。这个时间窗口无法说明长期饮酒史。':'饮酒天数说明暴露频率；每次饮酒量和长期饮酒史尚未确定。',
       '没有个人代谢物数据，也不能把特定研究的男性结果外推到所有人。',
       '若要解释暴露，可记录每次饮用量；代谢物水平需实际测定。',['alcohol']);
     if(known(a,'sleep')) single('睡眠时长与菌群关联',['sleep','routine'],[],
@@ -118,11 +123,11 @@ const microbiomeRules = (() => {
         '药物暴露与补充剂分别影响解释背景；抗生素纵向研究比较了用药前后的群落变化。',
         '记录中至少有一种近期用药。比较其他变化时，优先区分用药、补充剂和症状出现时间。',
         '无法确立并用效应，也无法判断补充剂是否恢复了用药前的群落。','记录各暴露的起止日期，并在适合的研究或检测条件下比较样本。',['antibiotic','drugs']);
-    if(known(a,'smoking')&&known(a,'drinking')) mix('吸烟与饮酒的共同背景',['smoking','drinking'],smokingTaxa,
+    if(known(a,'smoking')&&found(a,alcohol)) mix('吸烟与饮酒的共同背景',['smoking',...alcoholFacts],smokingTaxa,
       '烟草暴露和饮酒均可能与群落组成或短链脂肪酸指标相关，候选机制和测量结果需要区分。',
-      (smokingStates.includes(a.smoking)&&a.drinking!=='0 天')?'两项近期暴露在记录里同时出现，比较研究时应区分各自频率与实际用量。':'这组记录可以区分两项行为；明确的零暴露只适用于所问时段。',
+      (smokingStates.includes(a.smoking)&&!noAlcohol)?'两项近期暴露在记录里同时出现，比较研究时应区分各自频率与实际用量。':'这组记录可以区分两项行为；明确的零暴露只适用于所问时段。',
       '没有足够证据把两个效应相加，或估算你的菌群丰度。','分别记录暴露单位、用量和时间段，避免用其中一个替代另一个。',['tobacco','alcohol'],'smoke');
-    if(known(a,'sleep')&&known(a,'exercise')) mix('睡眠、运动与生活节律',['sleep','routine','exercise','smoking','drinking'],moveTaxa,
+    if(known(a,'sleep')&&known(a,'exercise')) mix('睡眠、运动与生活节律',['sleep','routine','exercise','smoking',alcohol],moveTaxa,
       '睡眠和活动研究分别观察了菌群多样性或代谢相关群落，与行为节律及饮食也可能共同变化。',
       '你同时记录了睡眠时长和运动次数。可先比较规律性与活动剂量，再解释相关代谢线索。',
       '两个变量均为短时段自述，不能套用长期干预，也不能说明因果。','用连续日志区分时长、运动强度和时间变化。',['sleep','activity']);

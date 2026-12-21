@@ -88,12 +88,13 @@ const mountPortrait = (() => {
       const stats = ui.progress(answers,page);
       const review = page.id==='review';
       const diet = page.index===2;
+      const lifestyle = page.index===3;
       const controls = page.fields.map(field=>field.layout==='body' ? ui.body(answers,bodyRegion,bodyKey) : ui.question(field,answers)).join('');
-      return `<div class="ecology-meta">${button('back','‹ 返回')}<span>第 ${page.index + 1} / 5 阶段${diet?' · 饮食资源':''} · ${page.part + 1} / ${page.count} 页</span></div>
+      return `<div class="ecology-meta">${button('back','‹ 返回')}<span>第 ${page.index + 1} / 5 阶段${diet||lifestyle?' · '+page.title:''} · ${page.part + 1} / ${page.count} 页</span></div>
         <progress value="${stats.count}" max="${stats.total}" aria-label="问卷已回答题数"></progress>
         <div class="questionnaire-count"><span data-questionnaire-count aria-live="polite">${ui.progressText(stats)}</span><span>本阶段 ${stats.current} 道核心题</span></div>
-        ${diet?'':`<div class="ecology-heading"><p class="ecology-kicker">ECOLOGY PROFILE</p><h1 tabindex="-1">${page.title}</h1><p>${page.subtitle}</p></div>`}
-        <form class="ecology-form questionnaire-form ${diet?'diet-form':''}">${controls}
+        ${diet?'':lifestyle?ui.lifestyleHeading(page.id):`<div class="ecology-heading"><p class="ecology-kicker">ECOLOGY PROFILE</p><h1 tabindex="-1">${page.title}</h1><p>${page.subtitle}</p></div>`}
+        <form class="ecology-form questionnaire-form ${diet||lifestyle?'diet-form':''} ${lifestyle?'lifestyle-form':''}">${controls}
           ${page.fields.some(field=>field.key==='height') ? `<p class="ecology-note"><strong>BMI · <output id="ecology-bmi">${bmi(answers)}</output></strong><br>仅用于描述身体背景。</p>` : ''}
           ${page.fields.some(field=>field.warning) ? `<div data-ecology-warning>${warningMarkup()}</div>` : ''}
           ${review?ui.review(answers)+'<p class="ecology-note">可返回修改回答。未回答的项目会保留为空，生成后可在生态画像里查看记录。</p>':'<p class="ecology-muted">可以跳过不清楚或不愿回答的问题。</p>'}
@@ -157,7 +158,7 @@ const mountPortrait = (() => {
         ['蔬菜／水果种类',answer('vegetables') + ' ／ ' + answer('fruit')],
         ['益生菌／益生元',answer('probiotic') + ' ／ ' + answer('prebiotic')],
         ['吸烟／运动／压力',answer('smoking') + ' ／ ' + answer('exercise') + ' ／ ' + answer('pressure')],
-        ['饮酒天数',answer('drinking')],
+        ['饮酒记录',answer(questionnaireRules.alcoholKey(answers))],
         ...symptoms.map(({key,label})=>[label,answers.symptomDays?.[key]!=null ?
           escape(answers.symptomDays[key]+' 天'+(answers.symptomRegions?.[key]?' · '+answers.symptomRegions[key]:'')) : answer(key)])
       ];
@@ -252,7 +253,7 @@ const mountPortrait = (() => {
       }
       if (input.type === 'checkbox') {
         const previous=answers[key]??[];
-        const exclusive=['无','以上均无','不确定'];
+        const exclusive=['无','以上均无','不确定',ecologyData.noWeekUse];
         const values=input.checked ? (exclusive.includes(input.value) ? [input.value] :
           [...previous.filter(value=>!exclusive.includes(value)),input.value]) : previous.filter(value=>value!==input.value);
         if(values.length) answers[key]=values;
@@ -260,6 +261,8 @@ const mountPortrait = (() => {
         for(const peer of input.closest('fieldset').querySelectorAll('input[type=checkbox]')) peer.checked=values.includes(peer.value);
       } else if (input.value==='') delete answers[key];
       else answers[key]=input.value;
+      const weekOutput=main.querySelector(`[data-week-value="${key}"]`);
+      if(weekOutput) weekOutput.value=ui.weekStatus(answers[key]);
       const sliderOutput=main.querySelector(`[data-slider-value="${key}"]`);
       if(sliderOutput) {
         const track=main.querySelector(`#ecology-${key}`);
@@ -283,7 +286,12 @@ const mountPortrait = (() => {
           child.closest('[data-follow-item]').hidden=!visible;
           if(!visible) {
             delete answers[child.name];
-            child.value='';
+            if(child.matches('[type=radio],[type=checkbox]')) child.checked=false;
+            else child.value='';
+            const weekStatus=follow.querySelector(`[data-week-value="${child.name}"]`);
+            if(weekStatus) weekStatus.value=ui.weekStatus();
+            const clearAnswer=follow.querySelector(`[data-ecology-clear="${child.name}"]`);
+            if(clearAnswer) clearAnswer.hidden=true;
             const note=follow.querySelector(`[data-question-feedback="${child.name}"]`);
             if(note) note.hidden=true;
           }
@@ -477,7 +485,7 @@ const mountPortrait = (() => {
       if (action === 'start') exhibitionSession.start();
       if (action === 'start' || action === 'review') {
         screen = 'survey';
-        if (action === 'review') pageIndex = 0;
+        if (action === 'review') pageIndex = pages.length - 1;
       }
       if (action === 'back') {
         if (pageIndex > 0) pageIndex--;

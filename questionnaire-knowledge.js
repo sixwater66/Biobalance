@@ -6,6 +6,9 @@ const questionnaireKnowledge = (() => {
     ['NIH 食物频率问卷（FFQ）','https://epi.grants.cancer.gov/dietary-assessment-primer/profiles/questionnaire/']
   ];
   const notes = {
+    antibioticWeek:'记录上周实际用药日，帮助区分近期暴露。请遵循开药专业人士的用药安排。',
+    otherDrugWeekDays:'记录上周的实际使用天数。不同药物的作用和时程不同，不能据此判断菌群变化。',
+    smokingWeek:'记录上周实际吸烟日。同一天吸烟多次只算一天，可另外补充吸烟日平均支数。',
     age:'年龄是解释饮食和生活方式的背景变量。单凭年龄无法判断个人菌群组成或多样性。',
     sex:'生理性别可以作为研究中的背景变量，但个人饮食、用药及其他因素也需要一起考虑。',
     height:'身高可和体重一起计算 BMI。这个数值只描述身高与体重比例，无法反映体内菌群。',

@@ -27,14 +27,21 @@ const questionnaireUI = (() => {
     prebiotic:'M5 18C5 10 11 6 19 4c0 8-5 14-14 14zm2-2 8-8',
     otherDrug:'M8 3h8v4H8zm-2 7 2-3h8l2 3v10H6zm3 5h6m-3-3v6',
     smoking:'M3 14h16v4H3zm13 0v4m1-7c3-1 1-3 3-4m-7 4c3-2 1-4 3-6',
-    drinking:'M5 4h14l-2 9a5 5 0 0 1-5 4 5 5 0 0 1-5-4zm7 13v4m-4 0h8'
+    sleep:'M19 15a8 8 0 0 1-10-10 8 8 0 1 0 10 10Z',
+    exercise:'M3 10v4m3-7v10m12-10v10m3-7v4M6 12h12'
   };
   const sceneArt = (key,index)=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${scenePaths[key]}" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${index===0?'<path d="M4 20 20 4" stroke="currentColor" stroke-width="1.5"/>':''}</svg>`;
   const action = (name,label,value)=>`<button type="button" class="ecology-quiet" data-${name}="${value}">${label}</button>`;
   const note = (id,text) => `<div class="questionnaire-feedback" data-question-feedback="${id}" aria-live="polite"${text?'':' hidden'}>
     <p>${text||''}</p>${action('knowledge-dismiss','关闭',id)}</div>`;
 
-  const weekdays = ['周一','周二','周三','周四','周五','周六','周日'];
+  const {weekdays,noWeekUse}=ecologyData;
+  const lifestyleTitles={antibiotic:'抗生素',probiotic:'益生菌补充剂',prebiotic:'益生元补充剂',
+    otherDrug:'其他药物',smoking:'吸烟记录',sleep:'睡眠与作息',exercise:'运动与压力'};
+  const lifestyleHeading=key=>`<div class="diet-hero lifestyle-hero">${sceneArt(key)}<h1 tabindex="-1">${lifestyleTitles[key]}</h1></div>`;
+  const weekStatus=value=>!value?.length?'未记录':value.includes(noWeekUse)?'0 / 7 天':value.length+' / 7 天';
+  const choiceLayouts={stool:'questionnaire-stool',scene:'questionnaire-scenes',week:'diet-week-grid lifestyle-week',
+    frequency:'lifestyle-frequency', 'day-count':'diet-week-grid lifestyle-day-count'};
   function lastWeekLabel() {
     const {startedAt,offset}=exhibitionSession.current;
     const local=new Date(Date.parse(startedAt)+offset*60000);
@@ -116,12 +123,13 @@ const questionnaireUI = (() => {
       <div class="questionnaire-scale"><span>${field.min} ${field.unit}</span><span>${field.max} ${field.unit}</span></div>${note(key,content)}</fieldset>`;
     if(options) {
       return `<fieldset class="ecology-question"><legend>${label}</legend>
-        <div class="ecology-choices ${layout==='stool'?'questionnaire-stool':layout==='scene'?'questionnaire-scenes':''}">
+        ${layout==='week'?`<div class="diet-week-header"><span>${lastWeekLabel()}</span><output data-week-value="${key}" aria-live="polite">${weekStatus(value)}</output></div>`:''}
+        <div class="ecology-choices ${choiceLayouts[layout]??''}">
         ${options.map((option,index)=>{
           const multi=type==='multi';
           const checked=multi?value?.includes(option):value===option;
-          return `<label><input type="${multi?'checkbox':'radio'}" name="${key}" value="${escape(option)}" ${checked?'checked':''}>
-            <span>${layout==='stool'?stoolArt(index)+'<b>'+ (index+1)+' 型</b>':layout==='scene'?sceneArt(key,index):''}
+          return `<label><input type="${multi?'checkbox':'radio'}" name="${key}" value="${escape(option)}" ${disabled?'disabled':''} ${checked?'checked':''}>
+            <span>${layout==='stool'?stoolArt(index)+'<b>'+ (index+1)+' 型</b>':layout==='scene'?sceneArt(key,index):layout==='frequency'?'<i aria-hidden="true"></i>':''}
             ${field.labels?.[index]??option}</span></label>`;
         }).join('')}</div>${clear}${note(key,content)}${follow}</fieldset>`;
     }
@@ -207,5 +215,5 @@ const questionnaireUI = (() => {
     const {combined,single}=microbiomeRules.analyse(answers);
     return [...combined,...single].map(item=>insight(item,true));
   }
-  return {pageList,question,body,bodyPanel,progress,progressText,introduction,observations,review,printableInsights};
+  return {pageList,question,body,bodyPanel,progress,progressText,introduction,observations,review,printableInsights,lifestyleHeading,weekStatus};
 })();

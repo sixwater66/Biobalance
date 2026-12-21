@@ -37,6 +37,9 @@ const ecologyData = (() => {
   const bowel = ['0 次','1–2 次','3–6 次','7–14 次','15–20 次','21 次或以上','不确定'];
   const bristol = ['1 · 干硬颗粒状','2 · 较硬且凹凸','3 · 表面有裂纹','4 · 光滑柔软成形','5 · 柔软且边缘清晰','6 · 糊状','7 · 水样'];
   const stoolDetails = ['分散的坚硬小块','腊肠状，表面凹凸成块','腊肠状，表面有裂纹','光滑、柔软的腊肠状或蛇状','边缘清晰的柔软小块','边缘不整齐的松散糊块','水样，无固体块'];
+  const weekdays = ['周一','周二','周三','周四','周五','周六','周日'];
+  const noWeekUse = '上周没有';
+  const week = (key,label) => choice(key,label,[...weekdays,noWeekUse],{type:'multi',layout:'week'});
   const supplement = ['未使用','每周 1 次','每周 2–4 次','每周 5–7 次','正在使用，频率不确定','不确定'];
   const antibiotics = ['没有','一个月内使用过','1–3 个月内使用过','正在使用','不确定'];
   const antibioticLabels = ['未使用','过去 30 天内使用','31–90 天内使用','目前正在使用','不确定'];
@@ -77,21 +80,20 @@ const ecologyData = (() => {
     ]},
     {title:'饮食资源',subtitle:'回想上一个完整的星期，选出吃过的日子。',pages:dietFields.map(field=>[field])},
     {title:'生活方式与外部干预',subtitle:'记录用药、补充剂及这段时间的生活方式。',pages:[
-      [scene('antibiotic','过去 90 天内使用过抗生素吗？',antibiotics,{labels:antibioticLabels,showFollow:antibioticUsed,follow:[text('antibioticWhen','用药时间（选填）'),text('antibioticName','药物名称（选填）')]})],
-      [scene('probiotic','目前益生菌补充剂的使用频率',supplement,{follow:[text('probioticName','补充剂名称（选填）')],showFollow:value=>supplement.slice(1,5).includes(value)}),
-        scene('prebiotic','目前益生元补充剂的使用频率',supplement)],
-      [scene('otherDrug','过去 90 天内使用过其他药物吗？',['无','正在使用','近期使用过','不确定'],{labels:['未使用','正在使用','过去 90 天使用过，目前未用','不确定'],showFollow:otherDrugUsed,follow:[text('otherDrugName','药物名称（选填）')]})],
+      [scene('antibiotic','过去 90 天内使用过抗生素吗？',antibiotics,{labels:antibioticLabels,showFollow:antibioticUsed,follow:[week('antibioticWeek','上周哪几天使用了抗生素？（选填）'),text('antibioticWhen','用药时间（选填）'),text('antibioticName','药物名称（选填）')]})],
+      [choice('probiotic','目前益生菌补充剂的使用频率',supplement,{layout:'frequency',follow:[text('probioticName','补充剂名称（选填）')],showFollow:value=>supplement.slice(1,5).includes(value)})],
+      [scene('prebiotic','目前益生元补充剂的使用频率',supplement)],
+      [scene('otherDrug','过去 90 天内使用过其他药物吗？',['无','正在使用','近期使用过','不确定'],{labels:['未使用','正在使用','过去 90 天使用过，目前未用','不确定'],showFollow:otherDrugUsed,follow:[choice('otherDrugWeekDays','上周有几天用了其他药物？（选填）',Array.from({length:8},(_,i)=>i+' 天'),{layout:'day-count'}),text('otherDrugName','药物名称（选填）')]})],
       [scene('smoking','过去 30 天的吸烟情况',['从未吸烟','曾经吸烟，过去 30 天未吸','过去 30 天吸烟 1–29 天','过去 30 天每天吸烟','不愿透露'],{follow:[
-          {...number('smokingDays','过去 30 天实际吸烟天数（选填）',1,29),when:value=>value==='过去 30 天吸烟 1–29 天'},
+          {...week('smokingWeek','上周哪几天吸过烟？（选填）'),when:value=>value.startsWith('过去 30 天')},
           {...number('cigarettesPerDay','近期吸烟日平均支数（选填）',1,100),when:value=>value.startsWith('过去 30 天')},
           number('smokingYears','累计吸烟年数（选填）',0,100,.1)
-        ],showFollow:value=>value && (value.startsWith('过去 30 天') || value.startsWith('曾经吸烟'))}),
-        scene('drinking','过去 28 天内饮酒天数',['0 天','1–3 天','4–11 天','12–27 天','28 天','不愿透露'],{follow:[number('drinkingDays','过去 28 天实际饮酒天数（选填）',1,28)],showFollow:value=>['1–3 天','4–11 天','12–27 天','28 天'].includes(value)})],
+        ],showFollow:value=>value && (value.startsWith('过去 30 天') || value.startsWith('曾经吸烟'))})],
       [slider('sleep','过去 7 天平均每晚睡眠时长',0,24,.1,'小时',7),choice('routine','过去 7 天有几天入睡时间与平时相差超过 1 小时？',['0 天','1–2 天','3–4 天','5–7 天','不确定'])],
       [choice('exercise','过去 7 天进行至少 20 分钟运动几次？',['0 次','1–2 次','3–4 次','5 次及以上','不确定']),choice('pressure','过去 7 天压力感受（选填）',['较低','适中','较高','不愿透露'])]
     ]},
     {title:'复核与生成',subtitle:'核对这次记录，再生成你的肠道生态画像。',pages:[[]]}
   ];
   for(const stage of stages) stage.fields=stage.pages.flat().flatMap(field=>[field,...(field.follow??[])]);
-  return { stages, foods, capsule, frequency, frequencyLabels, warningOptions, symptoms, regions, stoolDetails, antibioticUsed, otherDrugUsed };
+  return { stages, foods, capsule, frequency, frequencyLabels, weekdays, noWeekUse, warningOptions, symptoms, regions, stoolDetails, antibioticUsed, otherDrugUsed };
 })();
