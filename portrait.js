@@ -81,23 +81,23 @@ const mountPortrait = (() => {
     const warningMarkup = () => warnings().length || answers.warning?.includes('不确定')
       ? '<p class="ecology-warning" role="alert">若出现便血、黑便、严重腹痛、持续呕吐或不明原因体重下降，请尽快就医。大量出血、剧烈疼痛或无法饮水时，请及时寻求急诊帮助。</p>'
       : '';
-    const answer = key => escape(questionnaireRules.labelValue(key,answers[key]) ?? missing);
+    const answer = key => escape(questionnaireRules.labelValue(key,answers[key],answers) ?? missing);
 
     function survey() {
       const page = pages[pageIndex];
       const stats = ui.progress(answers,page);
       const review = page.id==='review';
+      const diet = page.index===2;
       const controls = page.fields.map(field=>field.layout==='body' ? ui.body(answers,bodyRegion,bodyKey) : ui.question(field,answers)).join('');
-      return `<div class="ecology-meta">${button('back','‹ 返回')}<span>第 ${page.index + 1} / 5 阶段 · ${page.part + 1} / ${page.count} 页</span></div>
+      return `<div class="ecology-meta">${button('back','‹ 返回')}<span>第 ${page.index + 1} / 5 阶段${diet?' · 饮食资源':''} · ${page.part + 1} / ${page.count} 页</span></div>
         <progress value="${stats.count}" max="${stats.total}" aria-label="问卷已回答题数"></progress>
         <div class="questionnaire-count"><span data-questionnaire-count aria-live="polite">${ui.progressText(stats)}</span><span>本阶段 ${stats.current} 道核心题</span></div>
-        <div class="ecology-heading"><p class="ecology-kicker">ECOLOGY PROFILE</p><h1 tabindex="-1">${page.title}</h1><p>${page.subtitle}</p></div>
-        ${page.index === 2 ? '<p class="ecology-note">四档频率对应 0、1、2、3 个食玩。未回答单独记录。代表食物用于识别类别，同类食物的成分可能不同。</p>' : ''}
-        <form class="ecology-form questionnaire-form">${page.index===2?'<div class="questionnaire-food-pair">'+controls+'</div>':controls}
+        ${diet?'':`<div class="ecology-heading"><p class="ecology-kicker">ECOLOGY PROFILE</p><h1 tabindex="-1">${page.title}</h1><p>${page.subtitle}</p></div>`}
+        <form class="ecology-form questionnaire-form ${diet?'diet-form':''}">${controls}
           ${page.fields.some(field=>field.key==='height') ? `<p class="ecology-note"><strong>BMI · <output id="ecology-bmi">${bmi(answers)}</output></strong><br>仅用于描述身体背景。</p>` : ''}
           ${page.fields.some(field=>field.warning) ? `<div data-ecology-warning>${warningMarkup()}</div>` : ''}
           ${review?ui.review(answers)+'<p class="ecology-note">可返回修改回答。未回答的项目会保留为空，生成后可在生态画像里查看记录。</p>':'<p class="ecology-muted">可以跳过不清楚或不愿回答的问题。</p>'}
-          <div class="ecology-actions">${button('back','上一步')}${button('forward',review?'生成生态画像':'下一步',true)}</div>
+          <div class="ecology-actions">${button('back','上一步')}${button('forward',review?'生成生态画像':diet?(answers[page.id]==null?'跳过本题':'下一题'):'下一步',true)}</div>
         </form>`;
     }
 
@@ -301,6 +301,21 @@ const mountPortrait = (() => {
       syncProgress();
     }
 
+    function updateFoodDiary(field,day) {
+      const id=field.food.id;
+      const selected=answers.dietWeek?.[id]??[];
+      const days=day==='none'?[]:selected.includes(day)?selected.filter(item=>item!==day):[...selected,day].sort();
+      if(!days.length && day!=='none') {
+        delete answers[field.key];
+        delete answers.dietWeek?.[id];
+      } else {
+        answers.dietWeek ??= {};
+        answers.dietWeek[id]=days;
+        answers[field.key]=frequency[days.length>=5?3:days.length>=2?2:days.length];
+      }
+      if(!days.length) field.follow?.forEach(item=>delete answers[item.key]);
+    }
+
     main.addEventListener('input',event=>{
       if(event.target.matches('.ecology-form input')) storeInput(event.target);
     });
@@ -319,6 +334,14 @@ const mountPortrait = (() => {
       if (!target) return;
       const { ecologyAction: action, ecologyPiece: piece, ecologyTransit: transit, ecologyClear: clear } = target.dataset;
       const {region,symptom,knowledgeDismiss,reviewStage}=target.dataset;
+      if(target.dataset.dietDay!=null) {
+        const {dietDay,dietKey}=target.dataset;
+        const field=allFields.find(item=>item.key===dietKey);
+        updateFoodDiary(field,dietDay==='none'?'none':Number(dietDay));
+        draw(false);
+        main.querySelector(`[data-diet-key="${dietKey}"][data-diet-day="${dietDay}"]`)?.focus({preventScroll:true});
+        return;
+      }
       if(reviewStage!=null) {
         pageIndex=pages.findIndex(page=>page.index===Number(reviewStage));
         draw(true);
@@ -326,7 +349,7 @@ const mountPortrait = (() => {
       }
       if(knowledgeDismiss) {
         target.closest('[data-question-feedback]').hidden=true;
-        main.querySelector(`[name="${knowledgeDismiss}"]:checked, [name="${knowledgeDismiss}"]`)?.focus();
+        main.querySelector(`[name="${knowledgeDismiss}"]:checked, [name="${knowledgeDismiss}"], [data-diet-key="${knowledgeDismiss}"]`)?.focus();
         return;
       }
       if(region) {
@@ -370,9 +393,10 @@ const mountPortrait = (() => {
           return;
         }
         delete answers[clear];
+        if(clear.startsWith('diet-')) delete answers.dietWeek?.[clear.slice(5)];
         allFields.find(field=>field.key===clear)?.follow?.forEach(field=>delete answers[field.key]);
         draw(false);
-        main.querySelector(`[name="${clear}"]`)?.focus({ preventScroll:true });
+        main.querySelector(`[name="${clear}"],[data-diet-key="${clear}"]`)?.focus({ preventScroll:true });
         return;
       }
       if (!action) return;

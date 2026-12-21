@@ -42,14 +42,14 @@ const questionnaireKnowledge = (() => {
     if (field.food) {
       if(value===ecologyData.frequency[0]) return '这一类明确记录为不摄入。其他同类底物仍可能来自你记录的其他食物，未回答的类别会单独保留。';
       if(['greens','lemon','oats','soy'].includes(field.food.id)) return ({
-        greens:'蔬菜提供结构不同的多糖。纤维干预研究发现双歧杆菌组间差异，但每周次数不等于纤维克数。',
+        greens:'蔬菜提供结构不同的多糖。纤维干预研究发现双歧杆菌组间差异，但吃过的天数不等于纤维克数。',
         lemon:'部分水果提供果胶，可被菌群降解并参与发酵。水果种类和份量会改变底物构成。',
         oats:'部分全谷物提供 β-葡聚糖或抗性淀粉。它们可以进入结肠，参与短链脂肪酸相关发酵。',
         soy:'部分豆类含低聚糖。双歧杆菌等可利用部分低聚糖，代谢产物也可能被其他微生物利用。'
       })[field.food.id];
       if (['yogurt','kimchi'].includes(field.food.id)) return '发酵食品可能带来乳酸等产物。小型随机饮食研究观察到多样性变化，但无法归因于某种食品。';
-      if (field.food.id==='burger') return '超加工饮食试验观察到能量摄入差异。这个结果不提供具体菌群升降，也无法由每周次数直接推算。';
-      return field.food.relation+' 每周次数只描述暴露频率，无法推算个人代谢量。';
+      if (field.food.id==='burger') return '超加工饮食试验观察到能量摄入差异。这个结果不提供具体菌群升降，也无法由上周天数直接推算。';
+      return field.food.relation+' 吃过的天数只描述接触频率，无法推算个人代谢量。';
     }
     if (field.layout === 'stool') {
       const type=Number(value[0]);

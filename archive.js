@@ -1,5 +1,5 @@
 const exhibitionArchive = (() => {
-  const { foods, capsule, frequencyLabels } = ecologyData;
+  const { foods, capsule } = ecologyData;
   const stageKeys = Object.keys(bioBalanceBlueprint.stages);
   const escape = value => String(value).replace(/[&<>"']/g, char =>
     ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
@@ -96,7 +96,7 @@ const exhibitionArchive = (() => {
     const zero = rows.filter(item=>item.count===0);
     const unanswered = rows.filter(item=>item.count<0);
     return '<div class="archive-food-list">' + eaten.map(({food,count}) => {
-      const content = ecologyArt(food.id) + '<span>' + food.name + ' × ' + count + '<small>' + frequencyLabels[count] + '</small></span>';
+      const content = ecologyArt(food.id) + '<span>' + food.name + ' × ' + count + '<small>' + ['明确未摄入','每周第 1 档','每周第 2 档','每周第 3 档'][count] + '</small></span>';
       return interactive ? button('food', content, 'data-food="' + food.id + '"') : '<div>' + content + '</div>';
     }).join('') + '</div><p>有摄入 ' + eaten.length + ' / 13 类 · 已回答 ' + rows.filter(item => item.count >= 0).length +
       ' 类 · 不摄入 ' + zero.length + ' 类 · 未回答 ' + unanswered.length + ' 类 · 食玩共 ' + pieces(data).length + ' 个</p><div class="archive-bars">' + eaten.map(({food,count}) =>

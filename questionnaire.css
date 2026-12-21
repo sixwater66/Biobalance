@@ -3,17 +3,13 @@
 .questionnaire-count { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-size:13px; margin:8px 0 16px; color:#53614b; }
 .questionnaire-form .ecology-question { min-width:0; }
 .questionnaire-form legend { max-width:100%; }
-.questionnaire-form .ecology-food-legend { align-items:flex-start; }
-.questionnaire-form .ecology-food-legend .ecology-art { width:54px; height:54px; flex:none; }
-.questionnaire-form .ecology-food-legend small { margin-top:4px; line-height:1.5; }
-.questionnaire-food-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .questionnaire-form .ecology-choices label span { position:relative; }
 .questionnaire-form .ecology-choices input:checked + span { background:#e5efdc; border-color:#58754b; box-shadow:inset 0 0 0 1px #58754b; color:#263e29; }
 .questionnaire-form .ecology-choices input:checked + span::after { content:'✓'; position:absolute; top:3px; right:5px; color:#325a36; font-size:11px; line-height:1; }
 .questionnaire-form .ecology-choices input:focus-visible + span { outline:2px solid #315b37; outline-offset:3px; }
-.questionnaire-frequency,.questionnaire-scenes,.questionnaire-stool,.questionnaire-days { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.questionnaire-scenes,.questionnaire-stool,.questionnaire-days { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); }
 .questionnaire-form .ecology-choices label { min-width:0; }
-.questionnaire-frequency label span,.questionnaire-scenes label span,.questionnaire-stool label span { height:100%; min-height:44px; padding:9px 15px 8px 8px; line-height:1.3; }
+.questionnaire-scenes label span,.questionnaire-stool label span { height:100%; min-height:44px; padding:9px 15px 8px 8px; line-height:1.3; }
 .questionnaire-scenes label span,.questionnaire-stool label span { display:grid; justify-items:center; gap:4px; text-align:center; font-size:13px; }
 .questionnaire-scenes svg { width:30px;height:30px;color:#647e51; }
 .questionnaire-stool { grid-template-columns:repeat(4,minmax(0,1fr)); }
@@ -43,7 +39,6 @@
 .questionnaire-observations article h3 { font-size:16px; margin:0; }
 .questionnaire-private-page .questionnaire-observations article p { font-size:3mm; }
 @media(max-width:600px) {
- .questionnaire-food-pair { grid-template-columns:minmax(0,1fr); }
  .questionnaire-stool { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 .questionnaire-review { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
@@ -70,3 +65,25 @@
 .questionnaire-private-page .microbiome-insight h4 { margin:2mm 0 .65mm; }
 .questionnaire-private-page .microbiome-insight p { font-size:inherit;margin:1mm 0; }
 @media(max-width:420px) { .microbiome-taxa,.microbiome-metrics { grid-template-columns:1fr; } }
+.ecology-shell:has(.diet-form) { gap:12px; }
+.ecology-shell:has(.diet-form) .ecology-meta button { white-space:nowrap; padding-inline:8px; }
+.ecology-shell:has(.diet-form) .questionnaire-count { margin:0; }
+.diet-form { margin-top:4px; }
+.diet-diary { display:grid; gap:16px; min-width:0; }
+.diet-hero { display:flex; align-items:center; gap:16px; padding:16px; border-radius:16px; border:1px solid #dce5d2; background:linear-gradient(115deg,#edf2da,#fafaf1); }
+.diet-hero .ecology-art { width:64px;height:64px;flex:none; }
+.diet-hero h1 { margin:0; color:#223c26; font-size:clamp(24px,4vw,36px); line-height:1.15; }
+.diet-hero p { margin:6px 0 0; color:#52674d; font-size:13px; }
+.diet-week { min-width:0; margin:0; padding:16px 8px 8px; border:1px solid #dae4d0; border-radius:16px; background:#fdfdf8; }
+.diet-week legend { max-width:100%; padding:0 8px; font-size:16px; font-weight:700; }
+.diet-week-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:0 8px 12px; color:#516451; font-size:12px; }
+.diet-week-header output { padding:4px 8px; border-radius:8px; background:#e6eed7; font-size:14px; font-weight:700; color:#335038; }
+.diet-week-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.diet-week-grid button { display:grid; place-items:center; min-width:0; min-height:44px; padding:2px 0; border:1px solid #dce5d2; border-radius:8px; background:#f6f8ef; color:#314731; font-size:12px; font-weight:650; }
+.diet-week-grid button[aria-pressed=true], .diet-week-actions button[aria-pressed=true] { background:#dcebc6; border-color:#64824d; color:#30492c; }
+.diet-week-grid button[aria-pressed=true]::after { content:'✓'; line-height:1; }
+.diet-week button:focus-visible { outline:2px solid #476c3e; outline-offset:2px; }
+.diet-week-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.diet-week-actions button { min-height:44px; font-size:13px; }
+.diet-diary .questionnaire-feedback { margin:0; border-radius:8px; }
+@media(max-width:380px) { .diet-hero { gap:8px; padding:8px; } .diet-hero .ecology-art { width:52px;height:52px; } .diet-week-grid button { font-size:11px; } }

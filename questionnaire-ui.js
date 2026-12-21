@@ -34,6 +34,38 @@ const questionnaireUI = (() => {
   const note = (id,text) => `<div class="questionnaire-feedback" data-question-feedback="${id}" aria-live="polite"${text?'':' hidden'}>
     <p>${text||''}</p>${action('knowledge-dismiss','关闭',id)}</div>`;
 
+  const weekdays = ['周一','周二','周三','周四','周五','周六','周日'];
+  function lastWeekLabel() {
+    const {startedAt,offset}=exhibitionSession.current;
+    const local=new Date(Date.parse(startedAt)+offset*60000);
+    const lastMonday=local.getUTCDate()-(local.getUTCDay()+6)%7-7;
+    local.setUTCDate(lastMonday);
+    const format=date=>date.getUTCMonth()+1+'月'+date.getUTCDate()+'日';
+    const from=format(local);
+    local.setUTCDate(local.getUTCDate()+6);
+    return from+'—'+format(local);
+  }
+  function foodDiary(field,answers,follow,clear) {
+    const {food,key}=field;
+    const picked=answers.dietWeek?.[food.id];
+    const legacy=!picked && answers[key]!=null;
+    const count=picked?.length;
+    const status=count!=null ? count+' / 7 天' : legacy ? '已有旧记录' : '未记录';
+    return `<section class="diet-diary" aria-labelledby="food-diary-title">
+      <div class="diet-hero">${ecologyArt(food.id)}<div>
+        <h1 id="food-diary-title" tabindex="-1">${food.category}</h1>
+        <p>代表食物：${food.representativeFoods}</p></div></div>
+      <fieldset class="diet-week"><legend>上周你哪几天吃过这类食物？</legend>
+        <div class="diet-week-header"><span>${lastWeekLabel()} · 同一天只选一次</span><output aria-live="polite">${status}</output></div>
+        <div class="diet-week-grid">${weekdays.map((day,i)=>`<button type="button" data-diet-day="${i}" data-diet-key="${key}"
+           aria-pressed="${picked?.includes(i)??false}">${day}</button>`).join('')}</div>
+        <div class="diet-week-actions"><button type="button" data-diet-day="none" data-diet-key="${key}"
+          aria-pressed="${count===0}">上周没吃</button>${clear}</div>
+        ${legacy?`<p class="ecology-muted">旧记录：${escape(questionnaireRules.labelValue(key,answers[key]))}。点选星期即可改用上周记录。</p>`:''}
+      </fieldset>
+      ${follow}${note(key,questionnaireKnowledge.feedback(field,answers[key]))}
+    </section>`;
+  }
   function question(field,answers,disabled=false) {
     const {key,label,type,options,food,layout}=field;
     const value=answers[key];
@@ -45,6 +77,7 @@ const questionnaireUI = (() => {
         return `<div data-follow-item="${child.key}"${hidden?' hidden':''}>${question(child,answers,hidden)}</div>`;
       }).join('')}</div>` : '';
     const clear=`<button type="button" class="ecology-quiet questionnaire-clear" data-ecology-clear="${key}"${value==null?' hidden':''}>清除回答</button>`;
+    if(food) return foodDiary(field,answers,follow,clear);
     if(layout==='slider') return `<fieldset class="ecology-question questionnaire-slider"><legend>${label}</legend>
       <div class="questionnaire-slider-value"><output for="ecology-${key}" data-slider-value="${key}">${value==null?'未填写':escape(value)+' '+field.unit}</output>
       ${clear}</div><label class="questionnaire-direct">直接输入（${field.unit}）
@@ -54,9 +87,8 @@ const questionnaireUI = (() => {
         type="range" min="${field.min}" max="${field.max}" step="${field.step}" value="${escape(value??field.start)}" data-neutral="${value==null}">
       <div class="questionnaire-scale"><span>${field.min} ${field.unit}</span><span>${field.max} ${field.unit}</span></div>${note(key,content)}</fieldset>`;
     if(options) {
-      const legend=food ? `<span class="ecology-food-legend">${ecologyArt(food.id)}<span>${label}<small>代表食物：${food.representativeFoods}</small></span></span>` : label;
-      return `<fieldset class="ecology-question ${food?'diet-question':''}"><legend>${legend}</legend>
-        <div class="ecology-choices ${layout==='stool'?'questionnaire-stool':layout==='scene'?'questionnaire-scenes':food?'questionnaire-frequency':''}">
+      return `<fieldset class="ecology-question"><legend>${label}</legend>
+        <div class="ecology-choices ${layout==='stool'?'questionnaire-stool':layout==='scene'?'questionnaire-scenes':''}">
         ${options.map((option,index)=>{
           const multi=type==='multi';
           const checked=multi?value?.includes(option):value===option;

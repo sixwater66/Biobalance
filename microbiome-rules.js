@@ -1,5 +1,5 @@
 const microbiomeRules = (() => {
-  const {foods,frequencyLabels}=ecologyData;
+  const {foods}=ecologyData;
   const {dietCount,labelValue}=questionnaireRules;
   const tags={
     bowel7:'过去 7 天排便次数',bristol:'Bristol 形态',antibiotic:'过去 90 天抗生素',otherDrug:'其他药物',
@@ -19,7 +19,7 @@ const microbiomeRules = (() => {
   function fact(a,key) {
     if(key.startsWith('diet-')){
       const id=key.slice(5);
-      return foods.find(food=>food.id===id).category+'：'+frequencyLabels[dietCount(a,id)];
+      return foods.find(food=>food.id===id).category+'：'+labelValue(key,a[key],a);
     }
     return tags[key]+'：'+labelValue(key,a[key])+(unit[key]??'');
   }
@@ -58,7 +58,7 @@ const microbiomeRules = (() => {
       '次数本身没有可靠的菌属升降指向。','记录排便时间和形态，必要时分别测量转运。',['transit']);
     if(fiber.length) single('膳食纤维与短链脂肪酸代谢',meal,fibreTaxa,
       '纤维与抗性淀粉可能被菌群发酵。乙酸、丙酸和丁酸涉及不同利用和交叉供养路径。',
-      '记录覆盖 '+fiber.length+' 类植物来源，提供了比较发酵底物种类的线索。','每次份量、纤维克数及实际消化量未知，不能把纤维干预组结果当成个人菌群或丁酸水平。',
+      '记录覆盖 '+fiber.length+' 类植物来源，提供了比较发酵底物种类的线索。','记录的天数无法换算成摄入次数；每次份量、纤维克数及实际消化量未知，不能把纤维干预组结果当成个人菌群或丁酸水平。',
       '若要检验，可先记份量与食物类型，再配合粪便微生物和代谢物检测。',['fiber'],'fiber');
     if(ferment.length) single('发酵食品与菌群多样性',fermented,['Lactobacillus'],
       '产品可能同时提供短暂通过肠道的活菌及乳酸等发酵产物。','你记录了 '+ferment.length+' 类发酵来源；产品工艺和保存条件影响实际暴露。',

@@ -60,7 +60,7 @@ const ecologyData = (() => {
       [{key:'symptomDays',label:'过去 7 天的腹部感受',layout:'body'}],
       [choice('warning','过去 7 天内出现过以下情况吗？',[...warningOptions,'以上均无','不确定'],{type:'multi',warning:true})]
     ]},
-    {title:'饮食资源',subtitle:'回顾过去 28 天平均每周的摄入次数。',pages:Array.from({length:7},(_,i)=>dietFields.slice(i*2,i*2+2))},
+    {title:'饮食资源',subtitle:'回想上一个完整的星期，选出吃过的日子。',pages:dietFields.map(field=>[field])},
     {title:'生活方式与外部干预',subtitle:'记录用药、补充剂及这段时间的生活方式。',pages:[
       [scene('antibiotic','过去 90 天内使用过抗生素吗？',antibiotics,{labels:antibioticLabels,showFollow:antibioticUsed,follow:[text('antibioticWhen','用药时间（选填）'),text('antibioticName','药物名称（选填）')]})],
       [scene('probiotic','目前益生菌补充剂的使用频率',supplement,{follow:[text('probioticName','补充剂名称（选填）')],showFollow:value=>supplement.slice(1,5).includes(value)}),

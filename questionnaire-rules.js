@@ -2,10 +2,13 @@ const questionnaireRules = (() => {
   const { foods, frequency, frequencyLabels, symptoms, stages } = ecologyData;
   const fields = stages.flatMap(stage=>stage.fields);
   const dietCount = (answers,id) => frequency.indexOf(answers['diet-'+id]);
-  function labelValue(key,value) {
+  function labelValue(key,value,answers) {
     const field=fields.find(item=>item.key===key);
     if (key==='bristol' && typeof value==='string') return value[0]+' 型 · '+(ecologyData.stoolDetails[Number(value[0])-1] ?? value);
-    if (field?.food) return frequencyLabels[frequency.indexOf(value)] ?? value;
+    if (field?.food) {
+      const week=answers?.dietWeek?.[field.food.id];
+      return Array.isArray(week) ? '上周 '+week.length+' 天' : frequencyLabels[frequency.indexOf(value)] ?? value;
+    }
     return field?.labels?.[field.options.indexOf(value)] ?? value;
   }
   function privateRows(a) {
