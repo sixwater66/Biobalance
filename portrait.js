@@ -85,14 +85,12 @@ const mountPortrait = (() => {
 
     function survey() {
       const page = pages[pageIndex];
-      const stats = ui.progress(answers,page);
       const review = page.id==='review';
       const diet = page.index===2;
       const lifestyle = page.index===3;
       const controls = page.fields.map(field=>field.layout==='body' ? ui.body(answers,bodyRegion,bodyKey) : ui.question(field,answers)).join('');
-      return `<div class="ecology-meta">${button('back','‹ 返回')}<span>第 ${page.index + 1} / 5 阶段${diet||lifestyle?' · '+page.title:''} · ${page.part + 1} / ${page.count} 页</span></div>
-        <progress value="${stats.count}" max="${stats.total}" aria-label="问卷已回答题数"></progress>
-        <div class="questionnaire-count"><span data-questionnaire-count aria-live="polite">${ui.progressText(stats)}</span><span>本阶段 ${stats.current} 道核心题</span></div>
+      return `<div class="ecology-meta">${button('back','‹ 返回')}</div>
+        ${ui.topicNavigation(answers,page)}
         ${diet?'':lifestyle?ui.lifestyleHeading(page.id):`<div class="ecology-heading"><p class="ecology-kicker">ECOLOGY PROFILE</p><h1 tabindex="-1">${page.title}</h1><p>${page.subtitle}</p></div>`}
         <form class="ecology-form questionnaire-form ${diet||lifestyle?'diet-form':''} ${lifestyle?'lifestyle-form':''}">${controls}
           ${page.fields.some(field=>field.key==='height') ? `<p class="ecology-note"><strong>BMI · <output id="ecology-bmi">${bmi(answers)}</output></strong><br>仅用于描述身体背景。</p>` : ''}
@@ -215,9 +213,25 @@ const mountPortrait = (() => {
     }
 
     function syncProgress() {
-      const stats=ui.progress(answers,pages[pageIndex]);
-      main.querySelector('progress').value=stats.count;
-      main.querySelector('[data-questionnaire-count]').textContent=ui.progressText(stats);
+      main.querySelector('#questionnaire-answer-progress').textContent=ui.answerProgress(answers);
+    }
+
+    function jumpToTopic(topic,focusSlider=false) {
+      const form=main.querySelector('.questionnaire-form');
+      const slider=main.querySelector('[data-topic-slider]');
+      if (!form.reportValidity()) {
+        slider.value=pages[pageIndex].index;
+        ui.showTopicPosition(slider);
+        return;
+      }
+      const destination=pages.findIndex(page=>page.index===topic);
+      if (destination<0 || destination===pageIndex) return;
+      pageIndex=destination;
+      draw(!focusSlider);
+      if (focusSlider) {
+        main.querySelector('[data-topic-slider]').focus({preventScroll:true});
+        window.scrollTo(0,0);
+      }
     }
 
     function updateFeedback(field,value) {
@@ -355,6 +369,10 @@ const mountPortrait = (() => {
 
     main.addEventListener('input',event=>{
       const input=event.target;
+      if(input.hasAttribute('data-topic-slider')) {
+        ui.showTopicPosition(input);
+        return;
+      }
       if(input.dataset.dietRange) {
         const field=allFields.find(item=>item.key===input.dataset.dietRange);
         const count=Number(input.value);
@@ -375,6 +393,9 @@ const mountPortrait = (() => {
         return;
       }
       if(input.matches('.ecology-form input')) storeInput(input);
+    });
+    main.addEventListener('change',event=>{
+      if(event.target.hasAttribute('data-topic-slider')) jumpToTopic(Number(event.target.value),true);
     });
     main.addEventListener('submit', event => {
       if (!event.target.matches('.ecology-form')) return;
@@ -409,9 +430,9 @@ const mountPortrait = (() => {
         main.querySelector(selector)?.focus({preventScroll:true});
         return;
       }
-      if(reviewStage!=null) {
-        pageIndex=pages.findIndex(page=>page.index===Number(reviewStage));
-        draw(true);
+      const topic=target.dataset.topic??reviewStage;
+      if(topic!=null) {
+        jumpToTopic(Number(topic));
         return;
       }
       if(knowledgeDismiss) {

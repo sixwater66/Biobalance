@@ -162,11 +162,25 @@ const questionnaireUI = (() => {
     const value=answers[field.key];
     return value!=null && value!=='' && (!Array.isArray(value)||value.length>0);
   }
-  function progress(answers,page) {
+  function answerProgress(answers) {
     const all=pageList.flatMap(item=>item.fields);
-    const count=all.filter(field=>hasAnswer(answers,field)).length;
-    const current=stages[page.index].pages.flat().length;
-    return {count,total:all.length,current,percent:Math.round(100*count/all.length)};
+    return '已回答 '+all.filter(field=>hasAnswer(answers,field)).length+' / '+all.length+' 题';
+  }
+  const topicLabels=['认识身体','肠道运行','饮食资源','生活方式','复核与生成'];
+  function topicNavigation(answers,page) {
+    return `<nav class="questionnaire-topic-nav" aria-label="问卷主题">
+      <input type="range" min="0" max="${stages.length-1}" step="1" value="${page.index}" data-topic-slider
+        aria-label="跳到问卷主题" aria-valuetext="${stages[page.index].title}" aria-describedby="questionnaire-answer-progress"
+        style="--topic-position:${page.index/(stages.length-1)*100}%">
+      <div class="questionnaire-topics">${stages.map((stage,index)=>`<button type="button" data-topic="${index}"
+        aria-label="${stage.title}"${index===page.index?' aria-current="step"':''}>${topicLabels[index]}</button>`).join('')}</div>
+      <span id="questionnaire-answer-progress" class="questionnaire-sr">${answerProgress(answers)}</span>
+    </nav>`;
+  }
+  function showTopicPosition(slider) {
+    const target=Number(slider.value);
+    slider.style.setProperty('--topic-position', target/(stages.length-1)*100+'%');
+    slider.setAttribute('aria-valuetext',stages[target].title);
   }
   function review(answers) {
     return '<ul class="questionnaire-review">'+stages.slice(0,-1).map((stage,index)=>{
@@ -175,9 +189,6 @@ const questionnaireUI = (() => {
       return `<li><span><b>${stage.title}</b><small>已回答 ${count} / ${fields.length} 题</small></span>
         <button type="button" data-review-stage="${index}" aria-label="检查${stage.title}">检查</button></li>`;
     }).join('')+'</ul>';
-  }
-  function progressText(stats) {
-    return '已回答 '+stats.count+' / '+stats.total+' 题 · '+stats.percent+'% · 还剩 '+(stats.total-stats.count)+' 题';
   }
   function evidenceCard(id) {
     const study=microbiomeEvidence.studies[id];
@@ -215,5 +226,5 @@ const questionnaireUI = (() => {
     const {combined,single}=microbiomeRules.analyse(answers);
     return [...combined,...single].map(item=>insight(item,true));
   }
-  return {pageList,question,body,bodyPanel,progress,progressText,introduction,observations,review,printableInsights,lifestyleHeading,weekStatus};
+  return {pageList,question,body,bodyPanel,answerProgress,topicNavigation,showTopicPosition,introduction,observations,review,printableInsights,lifestyleHeading,weekStatus};
 })();

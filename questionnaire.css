@@ -1,6 +1,5 @@
 .ecology .questionnaire-form { gap: 16px; }
 .questionnaire-form [hidden] { display:none !important; }
-.questionnaire-count { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-size:13px; margin:8px 0 16px; color:#53614b; }
 .questionnaire-form .ecology-question { min-width:0; }
 .questionnaire-form legend { max-width:100%; }
 .questionnaire-form .ecology-choices label span { position:relative; }
@@ -67,7 +66,6 @@
 @media(max-width:420px) { .microbiome-taxa,.microbiome-metrics { grid-template-columns:1fr; } }
 .ecology-shell:has(.diet-form) { gap:12px; }
 .ecology-shell:has(.diet-form) .ecology-meta button { white-space:nowrap; padding-inline:8px; }
-.ecology-shell:has(.diet-form) .questionnaire-count { margin:0; }
 .diet-form { margin-top:4px; }
 .diet-diary { display:grid; gap:16px; min-width:0; }
 .diet-hero { display:flex; align-items:center; gap:16px; padding:16px; border-radius:16px; border:1px solid #dce5d2; background:linear-gradient(115deg,#edf2da,#fafaf1); }
@@ -129,3 +127,14 @@
 .questionnaire-form.lifestyle-form .ecology-choices label span { width:100%; }
 .questionnaire-form.lifestyle-form .ecology-choices label input:checked + span { background:transparent;box-shadow:none; }
 .questionnaire-form.lifestyle-form .questionnaire-scenes label span { background:transparent; }
+.questionnaire-topic-nav { width:100%; margin-bottom:8px; }
+.questionnaire-topic-nav input { appearance:none; display:block; width:100%; height:44px; margin:0; padding:0; background:transparent; cursor:pointer; }
+.questionnaire-topic-nav input::-webkit-slider-runnable-track { height:14px; border-radius:8px; background:linear-gradient(to right,#76915b var(--topic-position),#e1e8d5 var(--topic-position)); }
+.questionnaire-topic-nav input::-moz-range-track { height:14px; border-radius:8px; background:linear-gradient(to right,#76915b var(--topic-position),#e1e8d5 var(--topic-position)); }
+.questionnaire-topic-nav input::-webkit-slider-thumb { appearance:none; width:24px; height:24px; margin-top:-5px; border:3px solid #fff; border-radius:50%; background:#47683e; box-shadow:0 0 0 1px #47683e; }
+.questionnaire-topic-nav input::-moz-range-thumb { box-sizing:border-box; width:24px; height:24px; border:3px solid #fff; border-radius:50%; background:#47683e; box-shadow:0 0 0 1px #47683e; }
+.questionnaire-topics { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; }
+.questionnaire-topics button { min-height:44px; min-width:0; padding:4px 0; background:transparent; border-color:transparent; color:#4f6249; font-size:clamp(10px,2.8vw,13px); line-height:1.2; }
+.questionnaire-topics button[aria-current="step"] { border-color:#aabb96; background:#e8efd9; color:#2d4829; font-weight:700; }
+.questionnaire-topic-nav :is(input,button):focus-visible { outline:2px solid #47683e; outline-offset:2px; }
+.questionnaire-sr { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
