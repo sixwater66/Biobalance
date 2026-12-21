@@ -374,7 +374,9 @@ const actions = {
     });
   },
   complete() {
-    transition('complete', {}, () => updateReceipt('模拟执行完成'));
+    if (transition('complete', {}, () => updateReceipt('模拟执行完成')) === 'complete' && exhibitionSession.current?.physicalExperience) {
+      exhibitionSession.update({physicalExperience:{...exhibitionSession.current.physicalExperience,negotiationCompleted:true}});
+    }
   },
   stable() { transition('stable'); },
   pause() { pauseFor('pause','用户暂停调节'); },

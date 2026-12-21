@@ -62,10 +62,15 @@ const mountPortrait = (() => {
       animationFrame = null;
     }
 
+    main.addEventListener('click', event => {
+      if (!event.target.closest('[data-ecology-action="physical-toys"]')) return;
+      physicalToys.open(inferTransit(answers));
+    });
+
     function persist() {
       exhibitionSession.update({ answers, surveyProgress: { version: 2, pageIndex, pageId: pages[pageIndex].id, screen, completed },
         ecologyProfile: completed ? { diet: foods.map(food => frequency.indexOf(answers['diet-' + food.id])),
-          transit: inferTransit(answers) } : null });
+          transit: inferTransit(answers), physicalResources: exhibitionSession.current?.physicalBagRecognition?.resources } : null });
     }
 
     const warnings = () => warningOptions.filter(option => answers.warning?.includes(option));
@@ -185,6 +190,10 @@ const mountPortrait = (() => {
     }
 
     function view(subpage) {
+      return viewContent(subpage) + button("physical-toys","识别实体食玩");
+    }
+
+    function viewContent(subpage) {
       const currentScreen = subpage === 'welcome' ? 'intro' : screen;
       const screens = {intro,survey,profile,next:nextScreen};
       return `<section class="ecology" data-design-scope="${currentScreen === 'survey' ? 'questionnaire-' + pages[pageIndex].id : currentScreen}"><div class="ecology-shell">${currentScreen !== 'intro' && exhibitionSession.current ? '<p class="ecology-session-id">' + exhibitionSession.current.displayId + '</p>' : ''}${screens[currentScreen]()}</div></section>`;

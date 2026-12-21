@@ -30,6 +30,8 @@ const exhibitionArchive = (() => {
     return {
       sessionId: session.sessionId, startedAt: session.startedAt, offset: session.offset,
       diet: session.ecologyProfile.diet,
+      physicalBag: session.physicalBagRecognition?.confirmedCounts,
+      physicalTransit: session.gutTransitSimulation,
       management: {
         mode: selected?.mode ?? -1, executionMode: state.receipt?.level ?? -1,
         auth: !!(state.access.metrics && state.access.ecosystem),
@@ -157,14 +159,27 @@ const exhibitionArchive = (() => {
     </article>`;
   }
 
+  function physicalSummary(data, compact = false) {
+    if (!data.physicalBag) return '';
+    const transit = {slow:'偏慢', medium:'适中', fast:'偏快'};
+    const items = Object.entries(physicalToys.labels).filter(([key]) => data.physicalBag[key] > 0)
+      .map(([key,[name,id]]) => compact ? name + '×' + Number(data.physicalBag[key])
+        : (id === 'bottled_drink' ? '▣ ' : ecologyArt(id)) + name + ' × ' + Number(data.physicalBag[key]) +
+          (id ? (data.physicalBag[key] >= 2 ? '（较多摄入）' : '（有摄入）') : ''));
+    return '<div class="toy-archive"><div>' + (items.join(' · ') || '无实体食玩') +
+      '</div><div>转运模拟 ' + (transit[data.physicalTransit?.inferredTransit] || '未确定') +
+      ' · 底胶 ' + (transit[data.physicalTransit?.selectedGel] || '未选') + '</div></div>';
+  }
+
   function templates(data, qr, type, privateData, state) {
     const id = identity(data);
     const status = describe(data);
     if (type === 'card') return cardTemplate(data, id, status, qr);
-    if (type === 'label') return `<article class="specimen specimen-label">
+    if (type === 'label') return `<article class="specimen specimen-label${data.physicalBag ? ' specimen-label-physical' : ''}">
       <div class="label-brand"><b>BioBalance</b><small>Personal Ecology Specimen</small><small>个人微生态资源样本</small></div>
       <div class="label-identity"><b>${id.displayId}</b><small>生成时间 ${id.dateTime}</small></div>
       ${ecologyFingerprint.specimen(data, true)}
+      ${physicalSummary(data, true)}
       ${qr}<small class="label-scan">扫码重新探索你的生态世界</small>
     </article>`;
     const art = ecologyFingerprint.render(data);
@@ -173,7 +188,7 @@ const exhibitionArchive = (() => {
     const pages = ['<article class="specimen specimen-a5">' + brand('个人生态档案') +
       '<div class="a5-identity"><div><h2>' + id.displayId + '</h2><p>' + id.dateTime + '</p>' + art +
       '</div><div class="specimen-code">' + qr + '<small>扫码重新探索我的生态世界</small></div></div>' +
-      '<h2>饮食资源与领取清单</h2>' + foodList(data) + '<h2>静态食玩袋</h2>' + bag(data) + '<p class="a5-note">' + scientific + '</p></article>',
+      '<h2>饮食资源与领取清单</h2>' + foodList(data) + physicalSummary(data) + '<h2>静态食玩袋</h2>' + bag(data) + '<p class="a5-note">' + scientific + '</p></article>',
       '<article class="specimen specimen-a5">' + brand('微生态协同') + relations(data, { events: shareable.slice(0,12) }) +
       '<p class="a5-note">' + scientific + '</p></article>'];
     for (let end = shareable.length; end > 12; end -= 18) {
@@ -235,7 +250,7 @@ const exhibitionArchive = (() => {
         (exhibitionSession.current ? '<a class="button secondary" href="#portrait">返回当前体验</a>' : '') +
         '<button type="button" data-experience="restart" class="primary">开始新的独立体验</button>') + '</div>' +
       relations(data, stateForExport) + '<section class="archive-panel"><h2>食玩领取清单与资源构成</h2>' +
-      foodList(data, true) + bag(data,true) + '<p class="muted">公开快照只呈现食玩，已省略抗生素等私人记录。</p><div data-food-info aria-live="polite"></div></section>' +
+      foodList(data, true) + physicalSummary(data) + bag(data,true) + '<p class="muted">公开快照只呈现食玩，已省略抗生素等私人记录。</p><div data-food-info aria-live="polite"></div></section>' +
       (localArchive ? questionnaireUI.observations(exhibitionSession.current.answers) : '') +
       '<section class="archive-panel"><h2>保存与打印</h2>' +
       (locked ? '<p>完成一轮微生态模拟后，可解锁所有下载、打印和扫码分享。</p>' : '') +

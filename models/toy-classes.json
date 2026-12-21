@@ -1,0 +1,14 @@
+{
+  "names": [
+    "avocado",
+    "salmon_sushi",
+    "green_vegetable",
+    "dark_round",
+    "colored_bottle",
+    "lemon",
+    "hamburger",
+    "antibiotic_capsule"
+  ],
+  "inputSize": 640,
+  "modelVersion": "toy-2-opset17"
+}
