@@ -137,4 +137,4 @@
 .questionnaire-topics button { min-height:44px; min-width:0; padding:4px 0; background:transparent; border-color:transparent; color:#4f6249; font-size:clamp(10px,2.8vw,13px); line-height:1.2; }
 .questionnaire-topics button[aria-current="step"] { border-color:#aabb96; background:#e8efd9; color:#2d4829; font-weight:700; }
 .questionnaire-topic-nav :is(input,button):focus-visible { outline:2px solid #47683e; outline-offset:2px; }
-.questionnaire-sr { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.questionnaire-progress-copy { display:block; text-align:right; font-size:13px; font-weight:650; color:#395636; font-variant-numeric:tabular-nums; }

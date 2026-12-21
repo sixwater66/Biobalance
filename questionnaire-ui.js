@@ -162,19 +162,25 @@ const questionnaireUI = (() => {
     const value=answers[field.key];
     return value!=null && value!=='' && (!Array.isArray(value)||value.length>0);
   }
-  function answerProgress(answers) {
+  function answerProgress(answers,page) {
     const all=pageList.flatMap(item=>item.fields);
-    return '已回答 '+all.filter(field=>hasAnswer(answers,field)).length+' / '+all.length+' 题';
+    const answered=all.filter(field=>hasAnswer(answers,field)).length;
+    const percent=Math.round(answered/all.length*100);
+    if(!page.fields.length) return `已答 ${answered} / ${all.length} 题 · ${percent}%`;
+    const first=pageList.slice(0,pageList.indexOf(page)).reduce((count,item)=>count+item.fields.length,1);
+    const last=first+page.fields.length-1;
+    const position=first===last?first:`${first}–${last}`;
+    return `第 ${position} 题 / 共 ${all.length} 题 · 已完成 ${percent}%`;
   }
   const topicLabels=['认识身体','肠道运行','饮食资源','生活方式','复核与生成'];
   function topicNavigation(answers,page) {
     return `<nav class="questionnaire-topic-nav" aria-label="问卷主题">
+      <span id="questionnaire-answer-progress" class="questionnaire-progress-copy" aria-live="polite">${answerProgress(answers,page)}</span>
       <input type="range" min="0" max="${stages.length-1}" step="1" value="${page.index}" data-topic-slider
         aria-label="跳到问卷主题" aria-valuetext="${stages[page.index].title}" aria-describedby="questionnaire-answer-progress"
         style="--topic-position:${page.index/(stages.length-1)*100}%">
       <div class="questionnaire-topics">${stages.map((stage,index)=>`<button type="button" data-topic="${index}"
         aria-label="${stage.title}"${index===page.index?' aria-current="step"':''}>${topicLabels[index]}</button>`).join('')}</div>
-      <span id="questionnaire-answer-progress" class="questionnaire-sr">${answerProgress(answers)}</span>
     </nav>`;
   }
   function showTopicPosition(slider) {

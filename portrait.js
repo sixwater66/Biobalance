@@ -213,7 +213,9 @@ const mountPortrait = (() => {
     }
 
     function syncProgress() {
-      main.querySelector('#questionnaire-answer-progress').textContent=ui.answerProgress(answers);
+      const label=main.querySelector('#questionnaire-answer-progress');
+      const progress=ui.answerProgress(answers,pages[pageIndex]);
+      if(label.textContent!==progress) label.textContent=progress;
     }
 
     function jumpToTopic(topic,focusSlider=false) {
