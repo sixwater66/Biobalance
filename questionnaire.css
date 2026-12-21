@@ -6,7 +6,7 @@
 .questionnaire-form .ecology-choices input:checked + span { background:#e5efdc; border-color:#58754b; box-shadow:inset 0 0 0 1px #58754b; color:#263e29; }
 .questionnaire-form .ecology-choices input:checked + span::after { content:'✓'; position:absolute; top:3px; right:5px; color:#325a36; font-size:11px; line-height:1; }
 .questionnaire-form .ecology-choices input:focus-visible + span { outline:2px solid #315b37; outline-offset:3px; }
-.questionnaire-scenes,.questionnaire-stool,.questionnaire-days { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.questionnaire-scenes,.questionnaire-stool { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); }
 .questionnaire-form .ecology-choices label { min-width:0; }
 .questionnaire-scenes label span,.questionnaire-stool label span { height:100%; min-height:44px; padding:9px 15px 8px 8px; line-height:1.3; }
 .questionnaire-scenes label span,.questionnaire-stool label span { display:grid; justify-items:center; gap:4px; text-align:center; font-size:13px; }
@@ -23,14 +23,6 @@
 .questionnaire-track { display:block; appearance:auto; accent-color:#668254; width:100%; height:44px; margin:4px 0 0; padding:0; }
 .questionnaire-track[data-neutral=true] { accent-color:#8a927e; }
 .questionnaire-scale { color:#53614b;font-size:12px; }
-.questionnaire-torso { position:relative; width:min(100%,320px); margin:12px auto; aspect-ratio:220/194; }
-.questionnaire-torso > svg { position:absolute; inset:0; width:100%;height:100%; pointer-events:none; }
-.questionnaire-torso-grid { position:absolute; inset:14% 11%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
-.questionnaire-torso-grid button,.questionnaire-symptoms button { border-color:#abbfa1; padding:4px; font-size:13px; min-height:44px; }
-.questionnaire-torso-grid button[aria-pressed=true],.questionnaire-symptoms button[aria-pressed=true] { background:#dcead3; border-color:#58754b; }
-.questionnaire-symptoms { display:flex; flex-wrap:wrap; gap:6px; }
-.questionnaire-days { grid-template-columns:repeat(4,minmax(0,1fr)); }
-.questionnaire-days label span { min-height:44px; text-align:center; padding:10px 5px; }
 .questionnaire-sources { margin:16px 0; }
 .questionnaire-observations { display:grid; gap:8px; margin:12px 0; }
 .questionnaire-observations article { padding:12px; border:1px solid #d8e1cf; border-radius:12px; background:#f5f7ef; }
@@ -138,3 +130,19 @@
 .questionnaire-topics button[aria-current="step"] { border-color:#aabb96; background:#e8efd9; color:#2d4829; font-weight:700; }
 .questionnaire-topic-nav :is(input,button):focus-visible { outline:2px solid #47683e; outline-offset:2px; }
 .questionnaire-progress-copy { display:block; text-align:right; font-size:13px; font-weight:650; color:#395636; font-variant-numeric:tabular-nums; }
+.gut-intake { display:grid;gap:18px; }
+.gut-map { display:grid;grid-template-columns:minmax(54px,92px) minmax(0,1fr);gap:8px;align-items:stretch;margin:10px 0; }
+.gut-map svg { width:100%;height:100%;min-height:180px; }
+.gut-map > div { display:grid;gap:8px; }
+.gut-zone { padding:6px 8px;border-left:2px solid #a4b89a;background:#f1f5e9;border-radius:6px; }
+.gut-zone b { display:block;font-size:13px;margin-bottom:4px; }
+.gut-options { gap:4px; }
+.gut-options label { padding:3px 6px; }
+.gut-options input { position:absolute;width:1px;height:1px;opacity:0;pointer-events:none; }
+.gut-options label span { font-size:13px; }
+.gut-options input:checked + span::after { content:none; }
+.supplement-examples { margin:4px 0 8px; }
+.gut-zone .gut-options { display:grid;grid-template-columns:repeat(auto-fit,minmax(61px,1fr)); }
+.gut-zone .gut-options label { justify-content:center;text-align:center; }
+.gut-zone .gut-options input:checked + span { box-shadow:none; }
+@media(max-width:380px) { .gut-map { grid-template-columns:54px minmax(0,1fr); } }

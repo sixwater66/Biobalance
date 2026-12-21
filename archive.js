@@ -57,7 +57,8 @@ const exhibitionArchive = (() => {
     };
   }
 
-  const foodRows = data => foods.map((food, i) => ({ food, count: data.diet[i] }));
+  const foodRows = data => foods.map((food, i) => ({ food, count: data.diet[i] }))
+    .filter(item=>item.food.id!=='walnut'||item.count>=0);
   const pieces = data => foodRows(data).flatMap(({food,count}) => Array.from({length:Math.max(0,count)}, () => food));
   const identity = data => exhibitionSession.identity(data.sessionId, new Date(data.startedAt), data.offset);
   const brand = title => '<div class="archive-brand"><b>BioBalance</b><small>Personal Ecology Specimen</small><strong>' + title + '</strong></div>';
@@ -98,7 +99,7 @@ const exhibitionArchive = (() => {
     return '<div class="archive-food-list">' + eaten.map(({food,count}) => {
       const content = ecologyArt(food.id) + '<span>' + food.name + ' × ' + count + '<small>' + ['明确未摄入','每周第 1 档','每周第 2 档','每周第 3 档'][count] + '</small></span>';
       return interactive ? button('food', content, 'data-food="' + food.id + '"') : '<div>' + content + '</div>';
-    }).join('') + '</div><p>有摄入 ' + eaten.length + ' / 13 类 · 已回答 ' + rows.filter(item => item.count >= 0).length +
+    }).join('') + '</div><p>有摄入 ' + eaten.length + ' / ' + rows.length + ' 类 · 已回答 ' + rows.filter(item => item.count >= 0).length +
       ' 类 · 不摄入 ' + zero.length + ' 类 · 未回答 ' + unanswered.length + ' 类 · 食玩共 ' + pieces(data).length + ' 个</p><div class="archive-bars">' + eaten.map(({food,count}) =>
       '<div><span>' + food.name + '</span><meter min="0" max="3" value="' + count + '">' + count + '</meter></div>').join('') +
       '</div><p class="muted">明确不摄入：' + (zero.map(item => item.food.name).join('、') || '无') +
@@ -124,7 +125,8 @@ const exhibitionArchive = (() => {
 
   function cardTemplate(data, id, status, qr) {
     const m = data.management;
-    const eaten = foodRows(data).filter(item => item.count > 0);
+    const rows = foodRows(data);
+    const eaten = rows.filter(item => item.count > 0);
     const stats = [
       ['target','我的调节目标',status.goal,m.mode >= 0],
       ['settings','我选择的代谢模式',status.mode,m.mode >= 0],
@@ -144,7 +146,7 @@ const exhibitionArchive = (() => {
           ${ecologyFingerprint.specimen(data)}</div>
         <section class="specimen-diet"><div><h3>饮食资源构成</h3><div class="specimen-food-icons">
           ${eaten.map(({food}) => ecologyArt(food.id)).join('') || '<small>尚无食物记录</small>'}</div></div>
-          <div class="specimen-food-count"><small>已记录饮食资源类别</small><strong>${eaten.length}</strong> / 13</div></section>
+          <div class="specimen-food-count"><small>已记录饮食资源类别</small><strong>${eaten.length}</strong> / ${rows.length}</div></section>
         <section class="specimen-process"><h3>我的协同过程 <small>（模拟）</small></h3>
           <ol>${steps.map(([icon,label,done]) => `<li class="${done ? 'done' : ''}" aria-label="${label}${done ? '已完成' : '未完成'}"><span>${mark(icon)}</span>${label}</li>`).join('')}</ol></section>
       </div><div class="specimen-card-right">

@@ -26,15 +26,13 @@ const ecologyData = (() => {
   const symptoms = [
     ['bloat','腹胀','腹部发胀或有气体撑开的感觉。'],
     ['full','饭后饱胀','吃完饭后，上腹有较明显的饱满感。'],
-    ['pain','腹痛','腹部出现疼痛，你可以标记最明显的位置。'],
+    ['pain','腹痛','腹部出现疼痛。'],
     ['noise','肠鸣','察觉到肚子里发出咕噜声。'],
     ['reflux','反酸、烧心','酸味液体上涌，或胸口、上腹有烧灼感。'],
     ['nausea','恶心','感觉想吐，实际不一定会呕吐。'],
     ['strain','排便用力','排便时需要比平常更明显地用力。'],
     ['incomplete','排便不尽','排便后仍感觉没有排完。']
   ].map(([key,label,description])=>({key,label,description}));
-  const regions = ['左上腹','上腹','右上腹','左侧腹','中腹','右侧腹','左下腹','下腹','右下腹'];
-  const bowel = ['0 次','1–2 次','3–6 次','7–14 次','15–20 次','21 次或以上','不确定'];
   const bristol = ['1 · 干硬颗粒状','2 · 较硬且凹凸','3 · 表面有裂纹','4 · 光滑柔软成形','5 · 柔软且边缘清晰','6 · 糊状','7 · 水样'];
   const stoolDetails = ['分散的坚硬小块','腊肠状，表面凹凸成块','腊肠状，表面有裂纹','光滑、柔软的腊肠状或蛇状','边缘清晰的柔软小块','边缘不整齐的松散糊块','水样，无固体块'];
   const weekdays = ['周一','周二','周三','周四','周五','周六','周日'];
@@ -44,7 +42,6 @@ const ecologyData = (() => {
   const antibiotics = ['没有','一个月内使用过','1–3 个月内使用过','正在使用','不确定'];
   const antibioticLabels = ['未使用','过去 30 天内使用','31–90 天内使用','目前正在使用','不确定'];
   const antibioticUsed = value => antibiotics.slice(1,4).includes(value);
-  const otherDrugUsed = value => ['正在使用','近期使用过'].includes(value);
   const slider = (key,label,min,max,step,unit,start) => ({...number(key,label,min,max,step),layout:'slider',unit,start});
   const scene = (key,label,options,extra) => choice(key,label,options,{layout:'scene',...extra});
   const dietLayouts = {
@@ -57,36 +54,33 @@ const ecologyData = (() => {
     yogurt: { style:'types', icons:['🥛','🍵','🥛','🧀'] },
     oats: { style:'range' },
     soy: { style:'meals' },
-    walnut: { style:'portion', prompt:'吃坚果或种子时，一次大约多少？', items:['少于半把','约半把','约一把','两把及以上'] },
     kimchi: { style:'types', icons:['🥬','🥬','🫘'] },
     tea: { style:'cups', items:['少于 1 杯','1 杯','2 杯','3 杯及以上'] },
     beer: { style:'range' }
   };
-  const dietFields = foods.map(food => choice('diet-' + food.id,food.category,frequency,{
-    food, diary:dietLayouts[food.id], labels:frequencyLabels,
-    follow: food.id === 'greens' ? [number('vegetables','通常一天吃几种蔬菜？（选填）',0,100)] :
-      food.id === 'lemon' ? [number('fruit','通常一天吃几种水果？（选填）',0,100)] : []
-  }));
+  // Keep the historical food index for existing QR archives.
+  const dietFields = foods.filter(food=>food.id!=='walnut').map(food =>
+    choice('diet-' + food.id,food.category,frequency,{food,diary:dietLayouts[food.id],labels:frequencyLabels}));
   const stages = [
     {title:'认识身体',subtitle:'选择你愿意分享的身体信息。',pages:[
       [slider('age','年龄',1,120,1,'岁',25),choice('sex','生理性别（选填）',['男','女','其他／不愿透露'])],
-      [slider('height','身高',40,250,.1,'cm',165),slider('weight','体重',2,400,.1,'kg',60)],
-      [choice('conditions','既往胃肠道或代谢相关疾病（选填）',['无','胃肠道相关疾病','代谢相关疾病','其他／不确定'],{type:'multi',follow:[text('conditionNote','补充说明（选填）')],showFollow:value=>value?.some(answer=>answer !== '无')})]
+      [slider('height','身高',40,250,.1,'cm',165),slider('weight','体重',2,400,.1,'kg',60)]
     ]},
-    {title:'肠道运行',subtitle:'回顾过去 7 天的情况。',pages:[
-      [choice('bowel7','过去 7 天内，你一共排便多少次？',bowel),choice('bristol','最接近哪一种粪便形态？',bristol,{layout:'stool',labels:stoolDetails})],
-      [{key:'symptomDays',label:'过去 7 天的腹部感受',layout:'body'}],
-      [choice('warning','过去 7 天内出现过以下情况吗？',[...warningOptions,'以上均无','不确定'],{type:'multi',warning:true})]
+    {title:'肠道运行',subtitle:'记录排便形态、近期感受和已有诊断。',pages:[
+      [choice('bristol','最接近哪一种粪便形态？',bristol,{layout:'stool',labels:stoolDetails})],
+      [choice('gutSymptoms','近期的腹部和排便感受', [...symptoms.map(item=>item.label),'以上均无','不确定'],{type:'multi',layout:'body'}),
+       choice('warning','近期需要留意的信号',[...warningOptions,'以上均无','不确定'],{type:'multi',warning:true}),
+       choice('conditions','已经确诊的胃肠道或代谢疾病（选填）',
+         ['无','胃食管反流病','肠易激综合征','炎症性肠病','2 型糖尿病','其他／不确定'],
+         {type:'multi',labels:['无','食管 · 胃食管反流病','肠道 · 肠易激综合征','肠道 · 炎症性肠病','全身代谢 · 2 型糖尿病','其他／不确定'],
+          follow:[text('conditionNote','补充已确诊病名（选填）')],showFollow:value=>value?.some(answer=>answer !== '无')})]
     ]},
     {title:'饮食资源',subtitle:'回想上一个完整的星期，选出吃过的日子。',pages:dietFields.map(field=>[field])},
     {title:'生活方式与外部干预',subtitle:'记录用药、补充剂及这段时间的生活方式。',pages:[
       [scene('antibiotic','过去 90 天内使用过抗生素吗？',antibiotics,{labels:antibioticLabels,showFollow:antibioticUsed,follow:[week('antibioticWeek','上周哪几天使用了抗生素？（选填）'),text('antibioticWhen','用药时间（选填）'),text('antibioticName','药物名称（选填）')]})],
-      [choice('probiotic','目前益生菌补充剂的使用频率',supplement,{layout:'frequency',follow:[text('probioticName','补充剂名称（选填）')],showFollow:value=>supplement.slice(1,5).includes(value)})],
-      [scene('prebiotic','目前益生元补充剂的使用频率',supplement)],
-      [scene('otherDrug','过去 90 天内使用过其他药物吗？',['无','正在使用','近期使用过','不确定'],{labels:['未使用','正在使用','过去 90 天使用过，目前未用','不确定'],showFollow:otherDrugUsed,follow:[choice('otherDrugWeekDays','上周有几天用了其他药物？（选填）',Array.from({length:8},(_,i)=>i+' 天'),{layout:'day-count'}),text('otherDrugName','药物名称（选填）')]})],
+      [choice('probiotic','目前益生菌补充剂的使用频率',supplement,{examples:'活菌胶囊、菌粉或滴剂，如标明菌株的双歧杆菌、乳杆菌产品。普通酸奶不在此题记录。',layout:'frequency',follow:[text('probioticName','补充剂名称（选填）')],showFollow:value=>supplement.slice(1,5).includes(value)})],
+      [scene('prebiotic','目前益生元补充剂的使用频率',supplement,{examples:'含菊粉、低聚果糖（FOS）或低聚半乳糖（GOS）的粉剂、冲剂或胶囊。益生元是供微生物利用的底物。'})],
       [scene('smoking','过去 30 天的吸烟情况',['从未吸烟','曾经吸烟，过去 30 天未吸','过去 30 天吸烟 1–29 天','过去 30 天每天吸烟','不愿透露'],{follow:[
-          {...week('smokingWeek','上周哪几天吸过烟？（选填）'),when:value=>value.startsWith('过去 30 天')},
-          {...number('cigarettesPerDay','近期吸烟日平均支数（选填）',1,100),when:value=>value.startsWith('过去 30 天')},
           number('smokingYears','累计吸烟年数（选填）',0,100,.1)
         ],showFollow:value=>value && (value.startsWith('过去 30 天') || value.startsWith('曾经吸烟'))})],
       [slider('sleep','过去 7 天平均每晚睡眠时长',0,24,.1,'小时',7),choice('routine','过去 7 天有几天入睡时间与平时相差超过 1 小时？',['0 天','1–2 天','3–4 天','5–7 天','不确定'])],
@@ -95,5 +89,5 @@ const ecologyData = (() => {
     {title:'复核与生成',subtitle:'核对这次记录，再生成你的肠道生态画像。',pages:[[]]}
   ];
   for(const stage of stages) stage.fields=stage.pages.flat().flatMap(field=>[field,...(field.follow??[])]);
-  return { stages, foods, capsule, frequency, frequencyLabels, weekdays, noWeekUse, warningOptions, symptoms, regions, stoolDetails, antibioticUsed, otherDrugUsed };
+  return { stages, foods, capsule, frequency, frequencyLabels, weekdays, noWeekUse, warningOptions, symptoms, stoolDetails, antibioticUsed };
 })();

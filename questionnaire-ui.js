@@ -1,5 +1,5 @@
 const questionnaireUI = (() => {
-  const { stages, symptoms, regions } = ecologyData;
+  const { stages, symptoms } = ecologyData;
   const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const pageList = stages.flatMap((stage,index)=>stage.pages.map((fields,part)=>({
     ...stage, index, part, fields, count:stage.pages.length, id:fields[0]?.key ?? 'review'
@@ -25,7 +25,6 @@ const questionnaireUI = (() => {
     antibiotic:'M5 18a4 4 0 0 1 0-6l7-7a4 4 0 0 1 6 6l-7 7a4 4 0 0 1-6 0zm4-10 6 6',
     probiotic:'M4 15a8 8 0 0 1 16-6 8 8 0 0 1-16 6zm3-4h2m6-2h2m-5 6h1',
     prebiotic:'M5 18C5 10 11 6 19 4c0 8-5 14-14 14zm2-2 8-8',
-    otherDrug:'M8 3h8v4H8zm-2 7 2-3h8l2 3v10H6zm3 5h6m-3-3v6',
     smoking:'M3 14h16v4H3zm13 0v4m1-7c3-1 1-3 3-4m-7 4c3-2 1-4 3-6',
     sleep:'M19 15a8 8 0 0 1-10-10 8 8 0 1 0 10 10Z',
     exercise:'M3 10v4m3-7v10m12-10v10m3-7v4M6 12h12'
@@ -37,7 +36,7 @@ const questionnaireUI = (() => {
 
   const {weekdays,noWeekUse}=ecologyData;
   const lifestyleTitles={antibiotic:'抗生素',probiotic:'益生菌补充剂',prebiotic:'益生元补充剂',
-    otherDrug:'其他药物',smoking:'吸烟记录',sleep:'睡眠与作息',exercise:'运动与压力'};
+    smoking:'吸烟记录',sleep:'睡眠与作息',exercise:'运动与压力'};
   const lifestyleHeading=key=>`<div class="diet-hero lifestyle-hero">${sceneArt(key)}<h1 tabindex="-1">${lifestyleTitles[key]}</h1></div>`;
   const weekStatus=value=>!value?.length?'未记录':value.includes(noWeekUse)?'0 / 7 天':value.length+' / 7 天';
   const choiceLayouts={stool:'questionnaire-stool',scene:'questionnaire-scenes',week:'diet-week-grid lifestyle-week',
@@ -86,7 +85,9 @@ const questionnaireUI = (() => {
       ${diary.sources?`<h2>吃过哪些来源？ <small>选填 · 可多选</small></h2>${foodOptions(field,answers,'source',diary.sources,['🥚','🐟','🍗','🥩','🫘','🥛'],'types',true)}`:''}</section>`;
     if(style==='types') details=`<section class="diet-detail-panel"><h2>上周吃过哪些？ <small>选填 · 可多选</small></h2>
       ${foodOptions(field,answers,'type',food.representativeFoods.split('、'),diary.icons,'types',true)}</section>`;
-    const question=style==='week'?'上周你哪几天吃过这类食物？':`上周有几天${['coffee','tea','beer'].includes(food.id)?'喝过':'吃过'}这类食物？`;
+    const drink=['coffee','tea','beer'].includes(food.id);
+    const question=style==='week'?'上周你哪几天吃过这类食物？':
+      food.id==='beer'?'上周有几天饮酒？':`上周有几天${drink?'喝过这类饮品':'吃过这类食物'}？`;
     return `<section class="diet-diary diet-style-${style}" data-diet-style="${style}" aria-labelledby="food-diary-title">
       <div class="diet-hero">${ecologyArt(food.id)}<div>
         <h1 id="food-diary-title" tabindex="-1">${food.category}</h1>
@@ -123,6 +124,7 @@ const questionnaireUI = (() => {
       <div class="questionnaire-scale"><span>${field.min} ${field.unit}</span><span>${field.max} ${field.unit}</span></div>${note(key,content)}</fieldset>`;
     if(options) {
       return `<fieldset class="ecology-question"><legend>${label}</legend>
+        ${field.examples?'<p class="ecology-muted supplement-examples">'+field.examples+'</p>':''}
         ${layout==='week'?`<div class="diet-week-header"><span>${lastWeekLabel()}</span><output data-week-value="${key}" aria-live="polite">${weekStatus(value)}</output></div>`:''}
         <div class="ecology-choices ${choiceLayouts[layout]??''}">
         ${options.map((option,index)=>{
@@ -137,28 +139,34 @@ const questionnaireUI = (() => {
       <input class="ecology-input" id="ecology-${key}" name="${key}" type="${type}" value="${escape(value??'')}" ${disabled?'disabled':''}
       ${type==='number'?`min="${field.min}" max="${field.max}" step="${field.step}" inputmode="decimal"`:'maxlength="100" autocomplete="off"'}>${note(key,content)}</div>`;
   }
-  function bodyPanel(answers,region,key) {
-    const active=symptoms.find(item=>item.key===key);
-    const value=answers.symptomDays?.[key];
-    const savedRegion=answers.symptomRegions?.[key];
-    return `<div class="questionnaire-symptoms">${symptoms.map(symptom=>`<button type="button" data-symptom="${symptom.key}" aria-pressed="${symptom.key===key}">${symptom.label}${answers.symptomDays?.[symptom.key]!=null?' · '+answers.symptomDays[symptom.key]+'天':''}</button>`).join('')}</div>
-      <p><b>${active.label}</b> · ${region}</p><p class="ecology-muted">${active.description}</p>
-      ${savedRegion && savedRegion!==region?`<p class="ecology-muted">原记录部位：${escape(savedRegion)}。重新选择天数可更新部位。</p>`:''}
-      <div class="ecology-choices questionnaire-days" role="group" aria-label="${active.label}过去七天出现天数">${Array.from({length:8},(_,day)=>
-        `<label><input type="radio" name="symptomDays" data-symptom-days="${key}" value="${day}" ${value===day?'checked':''}><span>${day} 天</span></label>`).join('')}</div>
-      <button type="button" class="ecology-quiet questionnaire-clear" data-ecology-clear="symptomDays"${value==null?' hidden':''}>清除这项天数</button>
-      ${note('symptomDays',questionnaireKnowledge.feedback({key:'symptomDays'},value))}`;
-  }
-  function body(answers,region,key) {
-    return `<fieldset class="ecology-question questionnaire-body"><legend>过去 7 天的腹部感受</legend>
-      <p class="ecology-muted">点选部位查看症状，再记录某项感受出现了几天。</p>
-      <div class="questionnaire-torso">
-        <svg aria-hidden="true" viewBox="0 0 220 194" preserveAspectRatio="none"><path d="M40 4h140c-18 34-20 52-12 75 9 27 24 61 29 109H23c5-48 20-82 29-109 8-23 6-41-12-75Z" fill="#e7efe1" stroke="#afc1a5" stroke-width="2"/><path d="M83 35v122m54-122v122M61 74h98M55 116h110" stroke="#b4c7ac" fill="none" stroke-dasharray="3 5"/><circle cx="110" cy="104" r="3" fill="#9bad91"/></svg>
-        <div class="questionnaire-torso-grid">${regions.map(name=>`<button type="button" data-region="${name}" aria-pressed="${region===name}">${name}</button>`).join('')}</div>
-      </div><div data-body-panel>${bodyPanel(answers,region,key)}</div></fieldset>`;
+  function body(fields,answers,warning) {
+    const [symptomField,warningField,historyField]=fields;
+    const selected=answers.gutSymptoms??[];
+    const symptomLabel=key=>symptoms.find(item=>item.key===key).label;
+    const options=labels=>`<div class="ecology-choices gut-options">${labels.map(label=>
+      `<label><input type="checkbox" name="gutSymptoms" value="${label}" ${selected.includes(label)?'checked':''}>
+         <span>${label}</span></label>`).join('')}</div>`;
+    const zones=[
+      ['食管与胃',['reflux','full','nausea']],
+      ['肠道',['noise','bloat','pain']],
+      ['排便',['strain','incomplete']]
+    ];
+    return `<section class="gut-intake">
+      <fieldset class="ecology-question questionnaire-body"><legend>近期的腹部和排便感受</legend>
+        <p class="ecology-muted">直接选择感受。图中位置仅帮助找到选项；腹痛、腹胀等可出现在不同位置。</p>
+        <div class="gut-map">
+          <svg viewBox="0 0 100 220" aria-hidden="true"><path d="M23 4h54c-6 17-5 33 0 47 8 20 12 32 12 56l5 101H64l-9-20H45l-9 20H6l5-101c0-24 4-36 12-56 5-14 6-30 0-47Z" fill="#e2ecdc" stroke="#afc1a5" stroke-width="2"/><path d="M50 24v27c0 8 15 3 15 14 0 13-22 17-31 14" stroke="#c59663" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M33 103h34v45H33v-45m6 8h21m-21 10h21m-21 10h21m-21 10h21m-10 7v22" stroke="#7d986f" stroke-width="4" fill="none" stroke-linejoin="round"/></svg>
+          <div>${zones.map(([label,keys])=>`<div class="gut-zone"><b>${label}</b>${options(keys.map(symptomLabel))}</div>`).join('')}</div>
+        </div>
+        ${options(['以上均无','不确定'])}
+        <button type="button" class="ecology-quiet questionnaire-clear" data-ecology-clear="gutSymptoms"${selected.length?'':' hidden'}>清除回答</button>
+        ${note('gutSymptoms',questionnaireKnowledge.feedback(symptomField,selected))}
+      </fieldset>
+      ${question(warningField,answers)}<div data-ecology-warning>${warning}</div>
+      ${question(historyField,answers)}
+    </section>`;
   }
   function hasAnswer(answers,field) {
-    if (field.layout==='body') return Object.keys(answers.symptomDays??{}).length>0;
     const value=answers[field.key];
     return value!=null && value!=='' && (!Array.isArray(value)||value.length>0);
   }
@@ -232,5 +240,5 @@ const questionnaireUI = (() => {
     const {combined,single}=microbiomeRules.analyse(answers);
     return [...combined,...single].map(item=>insight(item,true));
   }
-  return {pageList,question,body,bodyPanel,answerProgress,topicNavigation,showTopicPosition,introduction,observations,review,printableInsights,lifestyleHeading,weekStatus};
+  return {pageList,question,body,answerProgress,topicNavigation,showTopicPosition,introduction,observations,review,printableInsights,lifestyleHeading,weekStatus};
 })();

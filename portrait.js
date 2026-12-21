@@ -1,5 +1,5 @@
 const mountPortrait = (() => {
-  const { stages, foods, capsule, frequency, warningOptions, symptoms, antibioticUsed } = ecologyData;
+  const { stages, foods, capsule, frequency, warningOptions, antibioticUsed } = ecologyData;
   const transitLabels = { slow: '偏慢', medium: '适中', fast: '偏快' };
   const transitCopy = {
     slow: '凝胶更硬，食玩移动幅度小，跟随缓慢。',
@@ -10,7 +10,6 @@ const mountPortrait = (() => {
     ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
   const ui = questionnaireUI;
   const pages = ui.pageList;
-  const coreFields = pages.flatMap(page=>page.fields);
   const allFields = stages.flatMap(stage=>stage.fields);
   const legacyPages = ['age','conditions','bowel7','symptomDays','symptomDays','symptomDays','warning',
     'diet-coffee','diet-salmon','diet-yogurt','diet-walnut','diet-beer','antibiotic','probiotic','otherDrug','sleep'];
@@ -26,16 +25,10 @@ const mountPortrait = (() => {
 
   function inferTransit(answers) {
     const stool = Number(answers.bristol?.[0]);
-    const infrequent = answers.bowel7 ? ['0 次','1–2 次'].includes(answers.bowel7) : ['每 2–3 天一次','每周少于 3 次'].includes(answers.bowel);
-    const frequent = answers.bowel7 ? answers.bowel7 === '21 次或以上' : answers.bowel === '每天 3 次或以上';
-    const effort = ['strain','incomplete'].some(key=>answers.symptomDays?.[key]!=null ?
-      answers.symptomDays[key]>=4 : ['经常','几乎每天'].includes(answers[key]));
-    const bowelKnown = answers.bowel7 ? answers.bowel7 !== '不确定' : !!answers.bowel;
-    const effortKnown = ['strain','incomplete'].some(key=>answers.symptomDays?.[key]!=null || answers[key]);
-    if (!stool || !bowelKnown || !effortKnown) return null;
-    if ((stool >= 6 && (infrequent || effort)) || (stool <= 2 && frequent)) return null;
-    if (stool <= 2 || infrequent || effort) return 'slow';
-    if (stool >= 6 || frequent) return 'fast';
+    const effort=answers.gutSymptoms?.some(item=>['排便用力','排便不尽'].includes(item));
+    if (!stool || (stool>=6 && effort)) return null;
+    if (stool<=2) return 'slow';
+    if (stool>=6) return 'fast';
     return 'medium';
   }
 
@@ -50,8 +43,6 @@ const mountPortrait = (() => {
     let completed = false;
     let selected = null;
     let manual = null;
-    let bodyRegion = '中腹';
-    let bodyKey = 'bloat';
     let animationFrame;
     let pointer = { x: 0, y: 0 };
     let displacement = { x: 0, y: 0 };
@@ -59,13 +50,13 @@ const mountPortrait = (() => {
       const saved = exhibitionSession.current;
       answers = saved?.answers ?? {};
       const progress = saved?.surveyProgress;
-      const id = progress?.version===2 ? progress.pageId : legacyPages[progress?.pageIndex];
+      const savedId = progress?.version===2 ? progress.pageId : legacyPages[progress?.pageIndex];
+      const id = ({conditions:'gutSymptoms',bowel7:'bristol',symptomDays:'gutSymptoms',warning:'gutSymptoms',
+        'diet-walnut':'diet-kimchi',otherDrug:'smoking'})[savedId] ?? savedId;
       pageIndex = Math.max(0,pages.findIndex(page=>page.id===id || page.fields.some(field=>field.key===id)));
       screen = saved?.surveyProgress?.screen ?? 'intro';
       completed = saved?.surveyProgress?.completed ?? false;
       selected = manual = null;
-      bodyRegion = '中腹';
-      bodyKey = 'bloat';
       pointer = displacement = { x: 0, y: 0 };
       cancelAnimationFrame(animationFrame);
       animationFrame = null;
@@ -88,13 +79,12 @@ const mountPortrait = (() => {
       const review = page.id==='review';
       const diet = page.index===2;
       const lifestyle = page.index===3;
-      const controls = page.fields.map(field=>field.layout==='body' ? ui.body(answers,bodyRegion,bodyKey) : ui.question(field,answers)).join('');
+      const controls = page.id==='gutSymptoms' ? ui.body(page.fields,answers,warningMarkup()) : page.fields.map(field=>ui.question(field,answers)).join('');
       return `<div class="ecology-meta">${button('back','‹ 返回')}</div>
         ${ui.topicNavigation(answers,page)}
         ${diet?'':lifestyle?ui.lifestyleHeading(page.id):`<div class="ecology-heading"><p class="ecology-kicker">ECOLOGY PROFILE</p><h1 tabindex="-1">${page.title}</h1><p>${page.subtitle}</p></div>`}
         <form class="ecology-form questionnaire-form ${diet||lifestyle?'diet-form':''} ${lifestyle?'lifestyle-form':''}">${controls}
           ${page.fields.some(field=>field.key==='height') ? `<p class="ecology-note"><strong>BMI · <output id="ecology-bmi">${bmi(answers)}</output></strong><br>仅用于描述身体背景。</p>` : ''}
-          ${page.fields.some(field=>field.warning) ? `<div data-ecology-warning>${warningMarkup()}</div>` : ''}
           ${review?ui.review(answers)+'<p class="ecology-note">可返回修改回答。未回答的项目会保留为空，生成后可在生态画像里查看记录。</p>':'<p class="ecology-muted">可以跳过不清楚或不愿回答的问题。</p>'}
           <div class="ecology-actions">${button('back','上一步')}${button('forward',review?'生成生态画像':diet?(answers[page.id]==null?'跳过本题':'下一题'):'下一步',true)}</div>
         </form>`;
@@ -139,33 +129,32 @@ const mountPortrait = (() => {
     }
 
     function background(inferred) {
-      const recorded = foods.filter(food => frequency.includes(answers['diet-' + food.id]));
+      const available=foods.filter(food=>food.id!=='walnut'||frequency.includes(answers['diet-walnut']));
+      const recorded = available.filter(food => frequency.includes(answers['diet-' + food.id]));
       const eaten = recorded.filter(food => answers['diet-' + food.id] !== frequency[0]);
       const show = value => escape(value);
       const entries = [
         ['宿主条件', `年龄 ${answer('age')}${answers.age ? ' 岁' : ''} · BMI ${bmi(answers)}`],
-        ['已记录饮食类别', `${recorded.length} / ${foods.length} 类 · ${eaten.length} 类有摄入`],
+        ['已记录饮食类别', `${recorded.length} / ${available.length} 类 · ${eaten.length} 类有摄入`],
         ['睡眠状态', `${answer('sleep')}${answers.sleep ? ' 小时' : ''} · ${answer('routine')}`],
         ['抗生素使用', [answer('antibiotic'), ...['antibioticWhen','antibioticName'].filter(key => answers[key]).map(answer)].join(' · ')],
         ['排便转运倾向', inferred ? transitLabels[inferred] : '待进一步了解'],
-        ['其他药物使用', [answer('otherDrug'), ...['otherDrugName'].filter(key => answers[key]).map(answer)].join(' · ')]
       ];
       const extra = [
         ['生理性别',answer('sex')], ['既往疾病',show(answers.conditions?.join('、') || missing)],
-        ['疾病补充',answer('conditionNote')], ['排便频率',answer(answers.bowel7 ? 'bowel7' : 'bowel')], ['粪便形态',answer('bristol')],
-        ['蔬菜／水果种类',answer('vegetables') + ' ／ ' + answer('fruit')],
+        ['疾病补充',answer('conditionNote')], ['粪便形态',answer('bristol')],
         ['益生菌／益生元',answer('probiotic') + ' ／ ' + answer('prebiotic')],
         ['吸烟／运动／压力',answer('smoking') + ' ／ ' + answer('exercise') + ' ／ ' + answer('pressure')],
         ['饮酒记录',answer(questionnaireRules.alcoholKey(answers))],
-        ...symptoms.map(({key,label})=>[label,answers.symptomDays?.[key]!=null ?
-          escape(answers.symptomDays[key]+' 天'+(answers.symptomRegions?.[key]?' · '+answers.symptomRegions[key]:'')) : answer(key)])
+        ['近期腹部和排便感受',answer('gutSymptoms')],
+        ['留意信号',answer('warning')]
       ];
       const rows = items => items.map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
       return `<section class="ecology-background"><h2>个人生态背景</h2><dl>${rows(entries)}</dl>
         <details class="ecology-info"><summary>查看记录明细</summary><dl>${rows(extra)}</dl>
           <p><strong>记录有摄入</strong> ${eaten.map(food => food.category).join('、') || '无'}</p>
           <p><strong>明确不摄入</strong> ${recorded.filter(food => !eaten.includes(food)).map(food => food.category).join('、') || '无'}</p>
-          <p><strong>未填写类别</strong> ${foods.filter(food => !recorded.includes(food)).map(food => food.category).join('、') || '无'}</p></details></section>`;
+          <p><strong>未填写类别</strong> ${available.filter(food => !recorded.includes(food)).map(food => food.category).join('、') || '无'}</p></details></section>`;
     }
 
     function profile() {
@@ -246,27 +235,10 @@ const mountPortrait = (() => {
       }
     }
 
-    function drawBodyPanel(focus) {
-      const panel=main.querySelector('[data-body-panel]');
-      panel.innerHTML=ui.bodyPanel(answers,bodyRegion,bodyKey);
-      panel.dispatchEvent(new Event('bio-design-content',{bubbles:true}));
-      if(focus) panel.querySelector(focus)?.focus({preventScroll:true});
-    }
-
     function storeInput(input) {
       const key=input.name;
       const field=allFields.find(item=>item.key===key);
       if (!field || !input.validity.valid) return;
-      if (input.dataset.symptomDays) {
-        answers.symptomDays ??= {};
-        answers.symptomRegions ??= {};
-        answers.symptomDays[bodyKey]=Number(input.value);
-        answers.symptomRegions[bodyKey]=bodyRegion;
-        drawBodyPanel(':checked');
-        persist();
-        syncProgress();
-        return;
-      }
       if (input.type === 'checkbox') {
         const previous=answers[key]??[];
         const exclusive=['无','以上均无','不确定',ecologyData.noWeekUse];
@@ -405,15 +377,12 @@ const mountPortrait = (() => {
       event.target.querySelector('[data-ecology-action="forward"]').click();
     });
     main.addEventListener('click', event => {
-      const days=event.target.closest('input[data-symptom-days]');
-      if(days?.checked && answers.symptomDays?.[bodyKey]===Number(days.value) &&
-          answers.symptomRegions?.[bodyKey]!==bodyRegion) storeInput(days);
       const slider=event.target.closest('.questionnaire-track[data-neutral=true]');
       if(slider) storeInput(slider);
       const target = event.target.closest('button');
       if (!target) return;
       const { ecologyAction: action, ecologyPiece: piece, ecologyTransit: transit, ecologyClear: clear } = target.dataset;
-      const {region,symptom,knowledgeDismiss,reviewStage}=target.dataset;
+      const {knowledgeDismiss,reviewStage}=target.dataset;
       const {dietDay,dietKey,dietCount,dietDetail,dietIndex}=target.dataset;
       if(dietKey) {
         const field=allFields.find(item=>item.key===dietKey);
@@ -442,18 +411,6 @@ const mountPortrait = (() => {
         main.querySelector(`[name="${knowledgeDismiss}"]:checked, [name="${knowledgeDismiss}"], [data-diet-key="${knowledgeDismiss}"]`)?.focus();
         return;
       }
-      if(region) {
-        bodyRegion=region;
-        bodyKey=['左上腹','上腹','右上腹'].includes(region)?'reflux':region==='中腹'?'bloat':region.includes('下腹')?'strain':'pain';
-        main.querySelectorAll('[data-region]').forEach(node=>node.setAttribute('aria-pressed',String(node===target)));
-        drawBodyPanel();
-        return;
-      }
-      if(symptom) {
-        bodyKey=symptom;
-        drawBodyPanel(`[data-symptom="${symptom}"]`);
-        return;
-      }
       if (piece) {
         selected = piece;
         main.querySelectorAll('[data-ecology-piece]').forEach(button =>
@@ -470,18 +427,6 @@ const mountPortrait = (() => {
         return;
       }
       if (clear) {
-        if(clear==='symptomDays') {
-          delete answers.symptomDays?.[bodyKey];
-          delete answers.symptomRegions?.[bodyKey];
-          if(!Object.keys(answers.symptomDays??{}).length) {
-            delete answers.symptomDays;
-            delete answers.symptomRegions;
-          }
-          drawBodyPanel(`[data-symptom="${bodyKey}"]`);
-          persist();
-          syncProgress();
-          return;
-        }
         delete answers[clear];
         if(clear.startsWith('diet-')) {
           const id=clear.slice(5);

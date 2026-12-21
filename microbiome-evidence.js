@@ -1,6 +1,28 @@
 // Study results are group-level observations. No value here is a personal estimate.
 const microbiomeEvidence = {
   studies: {
+    bleeding:{title:'ACG Clinical Guideline: Upper Gastrointestinal and Ulcer Bleeding',journal:'American Journal of Gastroenterology',year:2021,design:'临床指南',doi:'10.14309/ajg.0000000000001245',pmid:'33929377',
+      result:'怀疑消化道出血时需根据临床表现和风险分层开展评估。',
+      limit:'出血来源、严重程度及处理方式需要临床检查，不能通过问卷确定。'},
+    constipation:{title:'American Gastroenterological Association Technical Review on Constipation',journal:'Gastroenterology',year:2013,design:'临床技术综述',doi:'10.1053/j.gastro.2012.10.028',
+      result:'便秘相关表现包括排便用力、硬便和排便不尽。结肠转运与排便协调是不同的评估方向。',
+      limit:'仅靠症状不能区分慢转运、排便协调困难或其他原因，也不能识别个人菌群。'},
+    bloating:{title:'AGA Clinical Practice Update on Evaluation and Management of Belching, Abdominal Bloating, and Distention',journal:'Gastroenterology',year:2023,design:'临床专家综述',doi:'10.1053/j.gastro.2023.04.039',
+      result:'腹胀可能涉及食物底物发酵、内脏感知和排便等因素；存在警示表现时需要临床评估。',
+      limit:'腹胀、肠鸣并不是菌群检测，也不是细菌过度生长的诊断条件。'},
+    reflux:{title:'ACG Clinical Guideline for the Diagnosis and Management of Gastroesophageal Reflux Disease',journal:'American Journal of Gastroenterology',year:2022,design:'临床指南',doi:'10.14309/ajg.0000000000001538',pmid:'34807007',
+      result:'烧心和反流是常见症状。胃食管屏障、胃排空等因素可影响反流。吸烟与反流相关，指南建议有反流症状者避免烟草。',
+      limit:'症状不一定来自反流；也不能据此判断具体胃肠病或个人菌群。'},
+    ibd:{title:'Multi-omics of the gut microbial ecosystem in inflammatory bowel diseases',journal:'Nature',year:2019,design:'纵向人体多组学研究',doi:'10.1038/s41586-019-1237-9',pmid:'31142855',
+      result:'炎症性肠病队列的活动期可见菌群组成、功能和代谢物变化。',
+      limit:'病程、治疗、饮食也影响结果。人群特征不能用来诊断未确诊的参与者。'},
+    diabetes:{title:'A metagenome-wide association study of gut microbiota in type 2 diabetes',journal:'Nature',year:2012,design:'人体宏基因组关联研究',doi:'10.1038/nature11450',pmid:'23023125',
+      result:'在 2 型糖尿病人群中观察到与部分菌群功能相关的差异，包括一些丁酸相关菌群。',
+      limit:'血糖、饮食及药物都可能影响比较，不能由问卷或菌群关联诊断糖尿病。'},
+    smokingMetabolism:{title:'Relation of active, passive, and quitting smoking with incident type 2 diabetes',journal:'The Lancet Diabetes & Endocrinology',year:2015,design:'前瞻性研究系统综述和荟萃分析',doi:'10.1016/S2213-8587(15)00316-2',pmid:'26388413',
+      result:'不同烟草暴露组的新发 2 型糖尿病风险存在差异；与吸烟强度及戒烟后的时间有关。',
+      limit:'群体风险不等于个人代谢结果；没有支持按累计年数划定不可逆阈值。'},
+
     stool:{title:'Stool consistency is strongly associated with gut microbiota richness and composition, enterotypes and bacterial growth rates',
       journal:'Gut',year:2016,design:'人体横断面研究',sample:'53 名健康女性',doi:'10.1136/gutjnl-2015-309618',pmid:'25967598',
       result:'Bristol 分型与菌群丰富度和组成相关；Akkermansia、Methanobrevibacter 等与粪便形态相关，关系也随分群而变。',
