@@ -16,7 +16,7 @@
    millimetre inside the sheet so the last line stays on the intended page. */
 @media print {
   #specimen-output .specimen-card { height: 53.7mm; }
-  #specimen-output .specimen-label { height: 39.7mm; }
+  #specimen-output .specimen-label { height: 29.7mm; }
   #specimen-output .specimen-a5 { height: 209.7mm; }
 }
 

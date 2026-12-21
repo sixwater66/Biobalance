@@ -49,7 +49,7 @@ const ecologyQR = (() => {
   }
 
   function url(token) {
-    const base = new URL(location.pathname, location.origin);
+    const base = new URL("https://sixwater66.github.io/Biobalance/");
     base.hash = 'archive/' + token;
     return base.href;
   }

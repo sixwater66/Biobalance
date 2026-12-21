@@ -14,7 +14,7 @@ const exhibitionArchive = (() => {
   ];
   const modeName = index => levels[index]?.[0] ?? '尚未选择';
   const analysisText = ['尚未取得分析结果','三项条件的模拟样本符合预设范围','超出本轮预设范围','模拟监测数据不足','模拟生态负担偏高'];
-  const dimensions = { card: [85.6,54], label: [30,40], a5: [148,210] };
+  const dimensions = { card: [85.6,54], label: [40,30], a5: [148,210] };
   const templateNames = { card: '彩色身份卡', label: '热敏标签', a5: 'A5 完整档案' };
   const button = (action, label, extra = '') => '<button type="button" data-archive="' + action + '" ' + extra + '>' + label + '</button>';
   const profileLink = '<a class="button secondary" href="#portrait">返回生态画像</a>';
@@ -256,7 +256,7 @@ const exhibitionArchive = (() => {
       (locked ? '<p>完成一轮微生态模拟后，可解锁所有下载、打印和扫码分享。</p>' : '') +
       '<div class="archive-actions">' +
       Object.entries(templateNames).map(([key,name]) => button('template',name,'data-template="' + key + '" aria-pressed="' + (key === outputType) + '"' + (locked?' disabled':''))).join('') +
-      '</div><div class="archive-actions">' + button('png','下载 PNG',locked?'disabled':'') + button('pdf','下载 PDF',locked?'disabled':'') + button('print','打印',locked?'disabled':'') +
+      '</div><div class="archive-actions">' + button('png','下载 PNG',locked?'disabled':'') + button('pdf','下载 PDF',locked?'disabled':'') + (localArchive && kioskPrint.enabled && !locked ? button('kiosk','打印我的微生态标签') + button('printer-status','检查打印机') + button('printer-pair','工作人员配对') + button('print','系统打印') : '') +
       (locked ? '' : '<a class="button secondary" data-archive-link href="' + escape(qrUrl) + '" target="_blank" rel="noopener">打开扫码链接</a>') + '</div>' +
       (localArchive && !locked ? '<label class="archive-private"><input type="checkbox" data-private> A5 可附上私人问答与完整协商记录</label>' : '') +
       '<p role="status" data-export-status></p><div class="archive-preview">' + (locked ? '' : templates(data,ecologyQR.graphic(qrUrl),outputType,null,stateForExport)) +
@@ -374,6 +374,30 @@ const exhibitionArchive = (() => {
     const wrap = target.closest('.archive-page');
     if (!wrap || !archiveData) return;
     const action = target.dataset.archive;
+    if (['kiosk','printer-status','printer-pair'].includes(action)) {
+      if (!kioskPrint.enabled || !localArchive || outputLocked(archiveData)) return;
+      const wrap = target.closest('.archive-page');
+      const status = wrap.querySelector('[data-export-status]');
+      if (action !== 'kiosk') {
+        (action === 'printer-pair' ? kioskPrint.pair() : kioskPrint.status()).then(text => {status.textContent=text;});
+        return;
+      }
+      const sessionId = exhibitionSession.current?.sessionId;
+      const data = archiveData;
+      const stillCurrent = () => exhibitionSession.current?.sessionId === sessionId && wrap.isConnected;
+      const release = exhibitionSession.protect();
+      const output = document.createElement('div');
+      output.style.cssText='position:fixed;left:-10000px;top:0';
+      renderOutput(output,data,archiveToken,'label',null,stateForExport);
+      document.body.append(output);
+      target.disabled=true;
+      document.fonts.ready.then(() => kioskPrint.print(output.firstElementChild,stillCurrent,identity(data).displayId))
+        .then(message => {status.textContent=message;})
+        .catch(() => {status.textContent='打印服务不可用。若已确认打印，请先检查是否出纸。';})
+        .finally(() => {output.remove(); target.disabled=false; release();});
+      return;
+    }
+
     if (action === 'food') {
       const food = foods.find(item => item.id === target.dataset.food);
       wrap.querySelector('[data-food-info]').innerHTML = '<div class="archive-food-info"><h3>' + food.name + ' · ' + food.category +
