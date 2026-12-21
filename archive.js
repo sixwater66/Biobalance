@@ -14,7 +14,7 @@ const exhibitionArchive = (() => {
   ];
   const modeName = index => levels[index]?.[0] ?? '尚未选择';
   const analysisText = ['尚未取得分析结果','三项条件的模拟样本符合预设范围','超出本轮预设范围','模拟监测数据不足','模拟生态负担偏高'];
-  const dimensions = { card: [85.6,54], label: [40,30], a5: [148,210] };
+  const dimensions = { card: [85.6,54], label: [40,60], a5: [148,210] };
   const templateNames = { card: '彩色身份卡', label: '热敏标签', a5: 'A5 完整档案' };
   const button = (action, label, extra = '') => '<button type="button" data-archive="' + action + '" ' + extra + '>' + label + '</button>';
   const profileLink = '<a class="button secondary" href="#portrait">返回生态画像</a>';

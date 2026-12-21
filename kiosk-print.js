@@ -14,8 +14,18 @@ const kioskPrint = (() => {
     return response.json();
   }
   async function pair() {
-    const token = prompt('工作人员：请输入本机打印服务配对码。');
-    if (token?.trim()) sessionStorage.setItem(tokenKey,token.trim());
+    const dialog = document.createElement('dialog');
+    const form = document.createElement('form');
+    form.method = 'dialog';
+    form.innerHTML = '<label>工作人员配对码 <input type="password" name="token" autocomplete="off" required></label> <button value="pair">配对</button> <button value="cancel" formnovalidate>取消</button>';
+    dialog.append(form);
+    document.body.append(dialog);
+    await new Promise(resolve => {
+      dialog.addEventListener('close', resolve, {once:true});
+      dialog.showModal();
+    });
+    if (dialog.returnValue === 'pair') sessionStorage.setItem(tokenKey, form.elements.token.value.trim());
+    dialog.remove();
     return status();
   }
   async function status() {
@@ -29,13 +39,15 @@ const kioskPrint = (() => {
     }
   }
   async function print(node, isCurrent, displayId) {
+    if (!sessionStorage.getItem(tokenKey)) await pair();
+    if (!sessionStorage.getItem(tokenKey) || !isCurrent()) return '已取消打印。';
     const source = await htmlToImage.toCanvas(node,{pixelRatio:3,skipFonts:true});
     const canvas = document.createElement('canvas');
-    canvas.width=320; canvas.height=240;
+    canvas.width=320; canvas.height=480;
     const ctx=canvas.getContext('2d');
-    ctx.fillStyle='#fff'; ctx.fillRect(0,0,320,240);
-    ctx.drawImage(source,0,0,320,240);
-    const pixels=ctx.getImageData(0,0,320,240);
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,320,480);
+    ctx.drawImage(source,0,0,320,480);
+    const pixels=ctx.getImageData(0,0,320,480);
     for(let i=0;i<pixels.data.length;i+=4){
       const v=(pixels.data[i]*.299+pixels.data[i+1]*.587+pixels.data[i+2]*.114)<160?0:255;
       pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=v;

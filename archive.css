@@ -112,7 +112,7 @@
 .specimen-card .archive-qr { width: 14.8mm; display: block; }
 .specimen-code { text-align: center; }
 .specimen-label {
-  width: 40mm; height: 30mm; padding: .72mm 1.25mm; position: relative; color: #000; background: #fff;
+  width: 40mm; height: 60mm; padding: .72mm 1.25mm; position: relative; color: #000; background: #fff;
   font-size: 1.45mm; display: flex; flex-direction: column; align-items: center; gap: .23mm;
 }
 .label-brand { width: 100%; border-bottom: .18mm solid #000; padding-bottom: .32mm; line-height: 1.04; }
