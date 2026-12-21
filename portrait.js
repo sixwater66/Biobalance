@@ -301,23 +301,72 @@ const mountPortrait = (() => {
       syncProgress();
     }
 
+    function setDietFrequency(field,count) {
+      if(count==null) delete answers[field.key];
+      else answers[field.key]=frequency[count>=5?3:count>=2?2:count];
+      if(!count) field.follow?.forEach(item=>delete answers[item.key]);
+    }
+
     function updateFoodDiary(field,day) {
       const id=field.food.id;
       const selected=answers.dietWeek?.[id]??[];
       const days=day==='none'?[]:selected.includes(day)?selected.filter(item=>item!==day):[...selected,day].sort();
-      if(!days.length && day!=='none') {
-        delete answers[field.key];
-        delete answers.dietWeek?.[id];
-      } else {
+      const count=days.length || (day==='none'?0:null);
+      if(count==null) delete answers.dietWeek?.[id];
+      else {
         answers.dietWeek ??= {};
         answers.dietWeek[id]=days;
-        answers[field.key]=frequency[days.length>=5?3:days.length>=2?2:days.length];
       }
-      if(!days.length) field.follow?.forEach(item=>delete answers[item.key]);
+      setDietFrequency(field,count);
+    }
+
+    function updateDietCount(field,count) {
+      const id=field.food.id;
+      answers.dietDays ??= {};
+      answers.dietDays[id]=count;
+      delete answers.dietWeek?.[id];
+      if(count===0) delete answers.dietDetails?.[id];
+      setDietFrequency(field,count);
+    }
+
+    function updateDietDetail(field,choice) {
+      const id=field.food.id;
+      const {dietDetail:group,dietIndex:index}=choice.dataset;
+      const value=Number(index);
+      answers.dietDetails ??= {};
+      const details=answers.dietDetails[id]??={};
+      const selected=details[group]??[];
+      details[group]=selected.includes(value)?selected.filter(item=>item!==value):
+        choice.hasAttribute('data-multiple')?[...selected,value]:[value];
+      if(details[group].length && answers[field.key]===frequency[0]) {
+        delete answers.dietDays?.[id];
+        delete answers.dietWeek?.[id];
+        setDietFrequency(field,null);
+      }
     }
 
     main.addEventListener('input',event=>{
-      if(event.target.matches('.ecology-form input')) storeInput(event.target);
+      const input=event.target;
+      if(input.dataset.dietRange) {
+        const field=allFields.find(item=>item.key===input.dataset.dietRange);
+        const count=Number(input.value);
+        updateDietCount(field,count);
+        const diary=input.closest('.diet-diary');
+        diary.querySelector('[data-diet-status]').textContent=count+' / 7 天';
+        diary.querySelector('[data-diet-day="none"]').setAttribute('aria-pressed',String(count===0));
+        diary.querySelector('[data-ecology-clear]').hidden=false;
+        diary.querySelectorAll('[data-diet-detail]').forEach(option=>{
+          if(count===0) option.setAttribute('aria-pressed','false');
+        });
+        diary.querySelector('[data-diet-legacy]')?.remove();
+        input.setAttribute('aria-valuetext',count+' 天');
+        main.querySelector('[data-ecology-action="forward"]').textContent='下一题';
+        updateFeedback(field,answers[field.key]);
+        persist();
+        syncProgress();
+        return;
+      }
+      if(input.matches('.ecology-form input')) storeInput(input);
     });
     main.addEventListener('submit', event => {
       if (!event.target.matches('.ecology-form')) return;
@@ -334,12 +383,22 @@ const mountPortrait = (() => {
       if (!target) return;
       const { ecologyAction: action, ecologyPiece: piece, ecologyTransit: transit, ecologyClear: clear } = target.dataset;
       const {region,symptom,knowledgeDismiss,reviewStage}=target.dataset;
-      if(target.dataset.dietDay!=null) {
-        const {dietDay,dietKey}=target.dataset;
+      const {dietDay,dietKey,dietCount,dietDetail,dietIndex}=target.dataset;
+      if(dietKey) {
         const field=allFields.find(item=>item.key===dietKey);
-        updateFoodDiary(field,dietDay==='none'?'none':Number(dietDay));
+        let selector;
+        if(dietDetail!=null) {
+          updateDietDetail(field,target);
+          selector=`[data-diet-detail="${dietDetail}"][data-diet-index="${dietIndex}"]`;
+        } else if(field.diary.style==='week') {
+          updateFoodDiary(field,dietDay==='none'?'none':Number(dietDay));
+          selector=`[data-diet-day="${dietDay}"]`;
+        } else {
+          updateDietCount(field,Number(dietCount??0));
+          selector=dietCount==null?'[data-diet-day="none"]':`[data-diet-count="${dietCount}"]`;
+        }
         draw(false);
-        main.querySelector(`[data-diet-key="${dietKey}"][data-diet-day="${dietDay}"]`)?.focus({preventScroll:true});
+        main.querySelector(selector)?.focus({preventScroll:true});
         return;
       }
       if(reviewStage!=null) {
@@ -393,7 +452,12 @@ const mountPortrait = (() => {
           return;
         }
         delete answers[clear];
-        if(clear.startsWith('diet-')) delete answers.dietWeek?.[clear.slice(5)];
+        if(clear.startsWith('diet-')) {
+          const id=clear.slice(5);
+          delete answers.dietWeek?.[id];
+          delete answers.dietDays?.[id];
+          delete answers.dietDetails?.[id];
+        }
         allFields.find(field=>field.key===clear)?.follow?.forEach(field=>delete answers[field.key]);
         draw(false);
         main.querySelector(`[name="${clear}"],[data-diet-key="${clear}"]`)?.focus({ preventScroll:true });

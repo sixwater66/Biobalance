@@ -87,3 +87,25 @@
 .diet-week-actions button { min-height:44px; font-size:13px; }
 .diet-diary .questionnaire-feedback { margin:0; border-radius:8px; }
 @media(max-width:380px) { .diet-hero { gap:8px; padding:8px; } .diet-hero .ecology-art { width:52px;height:52px; } .diet-week-grid button { font-size:11px; } }
+.diet-detail-panel { background:#fcfdf7; padding:12px; border:1px solid #dae4d0; border-radius:14px; }
+.diet-detail-panel h2 { font-size:16px; margin:0 0 8px; }
+.diet-detail-panel h2:not(:first-child) { margin-top:16px; }
+.diet-detail-panel h2 small { font-weight:400; color:#52674d; font-size:12px; }
+.diet-options { display:grid; gap:8px; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.diet-options-meals { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.diet-options-types { grid-template-columns:repeat(auto-fit,minmax(66px,1fr)); }
+.diet-options button { display:grid; place-items:center; align-content:center; min-width:0; min-height:65px; gap:4px; position:relative; padding:6px 2px; border-radius:10px; background:#f8faef; border:1px solid #dce5d2; color:#314731; text-align:center; font-size:12px; line-height:1.3; }
+.diet-options button[aria-pressed=true] { background:#e0ebca; border-color:#64824d; }
+.diet-options button[aria-pressed=true]::after { content:'✓'; position:absolute; top:2px; right:4px; color:#335831; }
+.diet-option-art { height:34px; display:grid; place-items:center; font-size:24px; }
+.diet-option-art svg { width:34px; height:34px; }
+.diet-options-cups button { background:transparent; border-color:transparent; min-height:74px; }
+.diet-options-cups { position:relative; }
+.diet-options-cups::before { content:''; position:absolute; left:10%; right:10%; top:51%; height:2px; background:#bac8a9; }
+.diet-options-cups button[aria-pressed=true] { background:#edf2dc; border-color:#91a977; }
+.diet-range input { width:100%; margin:0; min-height:44px; accent-color:#739454; display:block; }
+.diet-range > div { display:flex; justify-content:space-between; color:#465b42; font-size:11px; }
+.diet-options button:focus-visible,.diet-range input:focus-visible { outline:2px solid #476c3e; outline-offset:2px; }
+.diet-options-portion button:nth-child(1) .ecology-art { width:18px;height:18px; }
+.diet-options-portion button:nth-child(2) .ecology-art { width:24px;height:24px; }
+.diet-options-portion button:nth-child(3) .ecology-art { width:29px;height:29px; }

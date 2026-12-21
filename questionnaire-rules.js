@@ -7,7 +7,8 @@ const questionnaireRules = (() => {
     if (key==='bristol' && typeof value==='string') return value[0]+' 型 · '+(ecologyData.stoolDetails[Number(value[0])-1] ?? value);
     if (field?.food) {
       const week=answers?.dietWeek?.[field.food.id];
-      return Array.isArray(week) ? '上周 '+week.length+' 天' : frequencyLabels[frequency.indexOf(value)] ?? value;
+      const days=Array.isArray(week)?week.length:answers?.dietDays?.[field.food.id];
+      return days!=null ? '上周 '+days+' 天' : frequencyLabels[frequency.indexOf(value)] ?? value;
     }
     return field?.labels?.[field.options.indexOf(value)] ?? value;
   }

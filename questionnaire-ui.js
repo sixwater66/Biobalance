@@ -45,23 +45,51 @@ const questionnaireUI = (() => {
     local.setUTCDate(local.getUTCDate()+6);
     return from+'—'+format(local);
   }
+  function foodOptions(field,answers,group,items,icons,mode,multiple=false) {
+    const values=answers.dietDetails?.[field.food.id]?.[group]??[];
+    return `<div class="diet-options diet-options-${mode}" data-diet-group-label="${group}">
+      ${items.map((label,i)=>`<button type="button" data-diet-detail="${group}" data-diet-index="${i}" data-diet-key="${field.key}"
+        ${multiple?'data-multiple':''} aria-pressed="${values.includes(i)}"><span aria-hidden="true" class="diet-option-art">
+        ${icons[i]??ecologyArt(field.food.id)}</span><span>${label}</span></button>`).join('')}</div>`;
+  }
+  const cupArt=Array.from({length:4},(_,i)=>`<svg viewBox="0 0 36 36"><path d="M25 13h3a4 4 0 0 1 0 8h-4" fill="none" stroke="#8d6645" stroke-width="2"/><path d="M7 11h19l-2 15q-7 5-15 0Z" fill="#eee0cc" stroke="#8d6645"/><path d="M9 ${21-i*3}h15l-1 5q-6 3-12 0Z" fill="#9d6b43"/><ellipse cx="16.5" cy="11" rx="9.5" ry="2.5" fill="#c59c75"/></svg>`);
+  const spoonArt=Array.from({length:4},(_,i)=>`<svg viewBox="0 0 36 36"><path d="M17 21 29 8q2-2 3 0L22 24" fill="none" stroke="#8f987a" stroke-width="3" stroke-linecap="round"/><ellipse cx="13" cy="24" rx="${6+i}" ry="5" transform="rotate(-32 13 24)" fill="#eddfae" stroke="#9a8150"/><ellipse cx="13" cy="24" rx="${3+i}" ry="2.5" transform="rotate(-32 13 24)" fill="#d9ad52"/></svg>`);
   function foodDiary(field,answers,follow,clear) {
-    const {food,key}=field;
+    const {food,key,diary}=field;
+    const {style}=diary;
     const picked=answers.dietWeek?.[food.id];
-    const legacy=!picked && answers[key]!=null;
-    const count=picked?.length;
+    const count=picked?.length??answers.dietDays?.[food.id];
+    const legacy=count==null && answers[key]!=null;
     const status=count!=null ? count+' / 7 天' : legacy ? '已有旧记录' : '未记录';
-    return `<section class="diet-diary" aria-labelledby="food-diary-title">
+    const zero=`<button type="button" data-diet-day="none" data-diet-key="${key}" aria-pressed="${count===0}">上周没${['coffee','tea','beer'].includes(food.id)?'喝':'吃'}</button>`;
+    const date=lastWeekLabel();
+    const week=`<div class="diet-week-grid">${weekdays.map((day,i)=>`<button type="button" data-diet-day="${i}" data-diet-key="${key}"
+      aria-pressed="${picked?.includes(i)??false}">${day}</button>`).join('')}</div>`;
+    const dayChoices=`<div class="diet-week-grid diet-number-grid">${Array.from({length:7},(_,i)=>`<button type="button" data-diet-count="${i+1}" data-diet-key="${key}" aria-pressed="${count===i+1}">${i+1} 天</button>`).join('')}</div>`;
+    const range=`<div class="diet-range"><input type="range" min="0" max="7" step="1" value="${count??0}" data-diet-range="${key}"
+      aria-label="${food.category}上周摄入天数" aria-valuetext="${count==null?'未记录':count+' 天'}">
+      <div aria-hidden="true">${[0,1,2,3,4,5,6,7].map(n=>'<span>'+n+' 天</span>').join('')}</div></div>`;
+    let details='';
+    if(style==='cups') details=`<section class="diet-detail-panel"><h2>上周喝的时候，通常一天喝多少？ <small>选填</small></h2>
+      ${foodOptions(field,answers,'amount',diary.items,cupArt,'cups')}</section>`;
+    if(style==='portion') details=`<section class="diet-detail-panel"><h2>${diary.prompt} <small>选填</small></h2>
+      ${foodOptions(field,answers,'amount',diary.items,food.id==='avocado'?spoonArt:[],'portion')}</section>`;
+    if(style==='meals') details=`<section class="diet-detail-panel"><h2>上周在哪些餐次吃过？ <small>选填 · 可多选</small></h2>
+      ${foodOptions(field,answers,'meal',['早餐','午餐','晚餐'],['🍳','🍚','🥗'],'meals',true)}
+      ${diary.sources?`<h2>吃过哪些来源？ <small>选填 · 可多选</small></h2>${foodOptions(field,answers,'source',diary.sources,['🥚','🐟','🍗','🥩','🫘','🥛'],'types',true)}`:''}</section>`;
+    if(style==='types') details=`<section class="diet-detail-panel"><h2>上周吃过哪些？ <small>选填 · 可多选</small></h2>
+      ${foodOptions(field,answers,'type',food.representativeFoods.split('、'),diary.icons,'types',true)}</section>`;
+    const question=style==='week'?'上周你哪几天吃过这类食物？':`上周有几天${['coffee','tea','beer'].includes(food.id)?'喝过':'吃过'}这类食物？`;
+    return `<section class="diet-diary diet-style-${style}" data-diet-style="${style}" aria-labelledby="food-diary-title">
       <div class="diet-hero">${ecologyArt(food.id)}<div>
         <h1 id="food-diary-title" tabindex="-1">${food.category}</h1>
         <p>代表食物：${food.representativeFoods}</p></div></div>
-      <fieldset class="diet-week"><legend>上周你哪几天吃过这类食物？</legend>
-        <div class="diet-week-header"><span>${lastWeekLabel()} · 同一天只选一次</span><output aria-live="polite">${status}</output></div>
-        <div class="diet-week-grid">${weekdays.map((day,i)=>`<button type="button" data-diet-day="${i}" data-diet-key="${key}"
-           aria-pressed="${picked?.includes(i)??false}">${day}</button>`).join('')}</div>
-        <div class="diet-week-actions"><button type="button" data-diet-day="none" data-diet-key="${key}"
-          aria-pressed="${count===0}">上周没吃</button>${clear}</div>
-        ${legacy?`<p class="ecology-muted">旧记录：${escape(questionnaireRules.labelValue(key,answers[key]))}。点选星期即可改用上周记录。</p>`:''}
+      ${details}
+      <fieldset class="diet-week"><legend>${question}</legend>
+        <div class="diet-week-header"><span>${date}${style==='week'?' · 同一天只选一次':''}</span><output data-diet-status aria-live="polite">${status}</output></div>
+        ${style==='week'?week:style==='range'||style==='types'?range:dayChoices}
+        <div class="diet-week-actions">${zero}${clear}</div>
+        ${legacy?`<p data-diet-legacy class="ecology-muted">旧记录：${escape(questionnaireRules.labelValue(key,answers[key]))}。可重新记录上周天数。</p>`:''}
       </fieldset>
       ${follow}${note(key,questionnaireKnowledge.feedback(field,answers[key]))}
     </section>`;

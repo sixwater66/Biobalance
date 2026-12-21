@@ -44,8 +44,23 @@ const ecologyData = (() => {
   const otherDrugUsed = value => ['正在使用','近期使用过'].includes(value);
   const slider = (key,label,min,max,step,unit,start) => ({...number(key,label,min,max,step),layout:'slider',unit,start});
   const scene = (key,label,options,extra) => choice(key,label,options,{layout:'scene',...extra});
+  const dietLayouts = {
+    coffee: { style:'cups', items:['少于 1 杯','1 杯','2 杯','3 杯及以上'] },
+    greens: { style:'week' },
+    lemon: { style:'week' },
+    salmon: { style:'meals', sources:['蛋类','鱼类','禽肉','红肉','豆制品','奶制品'] },
+    avocado: { style:'portion', prompt:'吃这些油脂时，一次大约多少？', items:['少于 1 茶匙','约 1 茶匙','约 1 汤匙','2 汤匙及以上'] },
+    burger: { style:'range' },
+    yogurt: { style:'types', icons:['🥛','🍵','🥛','🧀'] },
+    oats: { style:'range' },
+    soy: { style:'meals' },
+    walnut: { style:'portion', prompt:'吃坚果或种子时，一次大约多少？', items:['少于半把','约半把','约一把','两把及以上'] },
+    kimchi: { style:'types', icons:['🥬','🥬','🫘'] },
+    tea: { style:'cups', items:['少于 1 杯','1 杯','2 杯','3 杯及以上'] },
+    beer: { style:'range' }
+  };
   const dietFields = foods.map(food => choice('diet-' + food.id,food.category,frequency,{
-    food, labels:frequencyLabels,
+    food, diary:dietLayouts[food.id], labels:frequencyLabels,
     follow: food.id === 'greens' ? [number('vegetables','通常一天吃几种蔬菜？（选填）',0,100)] :
       food.id === 'lemon' ? [number('fruit','通常一天吃几种水果？（选填）',0,100)] : []
   }));
