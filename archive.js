@@ -20,7 +20,7 @@ const exhibitionArchive = (() => {
   const profileLink = '<a class="button secondary" href="#portrait">返回生态画像</a>';
   const scientific = '档案基于自述问答和 2037 情境模拟。生态指纹是生成式视觉标识。真实菌群组成、胆汁酸变化和健康状况均需专业检测。';
 
-  const simulationCompleted = state => state.events.some(event=>event.decision?.action==='complete');
+  const simulationCompleted = state => microbeWorkspace.completed() || state.events.some(event=>event.decision?.action==='complete');
 
   function snapshot(state) {
     const session = exhibitionSession.current;
@@ -32,6 +32,11 @@ const exhibitionArchive = (() => {
       diet: session.ecologyProfile.diet,
       physicalBag: session.physicalBagRecognition?.confirmedCounts,
       physicalTransit: session.gutTransitSimulation,
+      negotiation: session.microbeNegotiation?.saveAllowed === false ? null : session.microbeNegotiation,
+      negotiationMark: microbeWorkspace.completed() && session.microbeNegotiation.saveAllowed !== false ? JSON.stringify([
+        session.microbeNegotiation.first, session.microbeNegotiation.mode,
+        session.microbeNegotiation.events, session.microbeNegotiation.run.light
+       ]) : '',
       management: {
         mode: selected?.mode ?? -1, executionMode: state.receipt?.level ?? -1,
         auth: !!(state.access.metrics && state.access.ecosystem),
@@ -245,11 +250,11 @@ const exhibitionArchive = (() => {
 
     const qrUrl = ecologyQR.url(archiveToken);
     return '<section class="archive-page"' + (locked?' data-output-locked':'') + '><header class="archive-heading"><div>' + brand(locked ? '阶段性纪念预览' : localArchive ? '个人数字生态档案' : '只读纪念档案') +
-      '<h1>' + id.displayId + '</h1><p>生成于 ' + id.dateTime + '</p></div>' + ecologyFingerprint.render(data) + '</header>' +
-      '<div class="archive-actions">' + (localArchive ? profileLink + '<a class="button" href="#home">继续微生态管理</a><a class="button" href="#finish">结束体验</a>' :
+      '<h1>我的生态档案</h1><p>生态编号 ' + id.displayId + '</p><p>生成于 ' + id.dateTime + '</p></div>' + ecologyFingerprint.render(data) + '</header>' +
+      '<div class="archive-actions">' + (localArchive ? profileLink + '<a class="button" href="#microbes">继续微生态管理</a><a class="button" href="#finish">结束体验</a>' :
         (exhibitionSession.current ? '<a class="button secondary" href="#portrait">返回当前体验</a>' : '') +
         '<button type="button" data-experience="restart" class="primary">开始新的独立体验</button>') + '</div>' +
-      relations(data, stateForExport) + '<section class="archive-panel"><h2>食玩领取清单与资源构成</h2>' +
+      relations(data, stateForExport) + microbeWorkspace.summary(data.negotiation) + '<section class="archive-panel"><h2>食玩领取清单与资源构成</h2>' +
       foodList(data, true) + physicalSummary(data) + bag(data,true) + '<p class="muted">公开快照只呈现食玩，已省略抗生素等私人记录。</p><div data-food-info aria-live="polite"></div></section>' +
       (localArchive ? questionnaireUI.observations(exhibitionSession.current.answers) : '') +
       '<section class="archive-panel"><h2>保存与打印</h2>' +
@@ -271,7 +276,7 @@ const exhibitionArchive = (() => {
     return '<section class="ecology-info ecology-archive"><div class="ecology-info-title">' + ecologyFingerprint.render(privateData) +
       '<div><h2>我的生态指纹</h2><p>由本次问答和模拟协同操作生成。公开纪念版省略私人因素。</p></div></div>' +
       '<div class="archive-actions"><a class="button primary" href="#archive">' + (outputLocked(data)?'查看阶段性档案':'查看完整生态档案') + '</a>' +
-      (outputLocked(data)?'':'<a class="button" href="#archive" data-output="label">打印实体标签</a>') + '<a class="button" href="#home">继续微生态管理</a>' +
+      (outputLocked(data)?'':'<a class="button" href="#archive" data-output="label">打印实体标签</a>') + '<a class="button" href="#microbes">继续微生态管理</a>' +
       '<a class="button" href="#finish">结束体验</a></div><details><summary>查看食玩领取清单</summary>' + foodList(data) + '</details></section>';
   }
 
@@ -279,7 +284,7 @@ const exhibitionArchive = (() => {
     const data = snapshot(state);
     return '<section class="archive-page"' + (outputLocked(data)?' data-output-locked':'') + '><div class="archive-panel archive-heading"><div><h1>结束本次体验</h1><p>' +
       identity(data).displayId + '</p></div>' + ecologyFingerprint.render(data) + '</div><div class="archive-actions">' +
-      (outputLocked(data) ? '<a class="button" href="#archive">查看阶段性档案</a><a class="button" href="#home">继续微生态管理</a>' :
+      (outputLocked(data) ? '<a class="button" href="#archive">查看阶段性档案</a><a class="button" href="#microbes">继续微生态管理</a>' :
       '<a class="button primary" href="#archive" data-output="a5">保存个人档案</a><a class="button" href="#archive" data-output="card">打印身份卡</a><a class="button" href="#archive" data-output="label">打印实体标签</a>') + profileLink +
       '<button type="button" data-experience="end" class="danger">结束并清除数据</button></div></section>';
   }

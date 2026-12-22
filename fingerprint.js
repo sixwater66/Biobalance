@@ -6,7 +6,7 @@ const ecologyFingerprint = (() => {
     return value >>> 0;
   }
   function render(data) {
-    let value = seed(ecologyQR.encode(data) + (data.privateMark ?? ''));
+    let value = seed(ecologyQR.encode(data) + (data.privateMark ?? '') + (data.negotiationMark ?? ''));
     const next = () => {
       value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
       return value / 4294967296;

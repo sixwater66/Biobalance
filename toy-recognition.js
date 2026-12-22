@@ -88,7 +88,7 @@ const physicalToys = (() => {
     }
     return boxes;
   }
-  function open(inferredTransit) {
+  function open(inferredTransit, onConfirmed) {
     exhibitionSession.start();
     dialog.innerHTML = '<h2>识别实体食玩</h2><p role="status"></p><video playsinline muted hidden></video><canvas hidden></canvas><div class="toy-actions"><button data-cam>打开摄像头</button><button data-flip>切换摄像头</button><button data-shot>拍照</button><button data-timer>5 秒拍照</button><button data-manual>手动录入</button><label>从照片识别 <input type="file" accept="image/*"></label><button data-close>关闭</button></div><form hidden></form>';
     const $ = selector => dialog.querySelector(selector);
@@ -180,6 +180,7 @@ const physicalToys = (() => {
         ecologyProfile:current.ecologyProfile ? {...current.ecologyProfile, physicalResources:resources} : null,
         gutTransitSimulation:{inferredTransit,recommendedGel:inferredTransit,selectedGel:form.elements.gel.value,confirmedAt:new Date().toISOString()},
         physicalExperience:{...current.physicalExperience,bagCompleted:true}});
+      onConfirmed(resources);
       showGelStep();
     };
     function showGelStep() {

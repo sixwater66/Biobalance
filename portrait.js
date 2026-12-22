@@ -64,7 +64,15 @@ const mountPortrait = (() => {
 
     main.addEventListener('click', event => {
       if (!event.target.closest('[data-ecology-action="physical-toys"]')) return;
-      physicalToys.open(inferTransit(answers));
+      physicalToys.open(inferTransit(answers), resources => {
+        for (const field of allFields) {
+          if (field.food && Object.hasOwn(resources, field.food.id)) {
+            setToyDiet(field, resources[field.food.id]);
+          }
+        }
+        persist();
+        refresh();
+      });
     });
 
     function persist() {
@@ -306,6 +314,16 @@ const mountPortrait = (() => {
       syncProgress();
     }
 
+    function setToyDiet(field, level) {
+      const id = field.food.id;
+      answers.dietToys ??= {};
+      answers.dietToys[id] = level;
+      delete answers.dietWeek?.[id];
+      delete answers.dietDays?.[id];
+      if (level === 0) delete answers.dietDetails?.[id];
+      setDietFrequency(field, level);
+    }
+
     function setDietFrequency(field,count) {
       if(count==null) delete answers[field.key];
       else answers[field.key]=frequency[count>=5?3:count>=2?2:count];
@@ -392,7 +410,16 @@ const mountPortrait = (() => {
       if (!target) return;
       const { ecologyAction: action, ecologyPiece: piece, ecologyTransit: transit, ecologyClear: clear } = target.dataset;
       const {knowledgeDismiss,reviewStage}=target.dataset;
-      const {dietDay,dietKey,dietCount,dietDetail,dietIndex}=target.dataset;
+      const {dietDay,dietKey,dietCount,dietDetail,dietIndex,toyDiet}=target.dataset;
+      if (toyDiet !== undefined) {
+        const field = allFields.find(item => item.key === dietKey);
+        if (!field?.food || !Object.hasOwn(answers.dietToys ?? {}, field.food.id)) return;
+        setToyDiet(field, Number(toyDiet));
+        persist();
+        refresh();
+        main.querySelector('[data-toy-diet="' + toyDiet + '"]')?.focus();
+        return;
+      }
       if(dietKey) {
         const field=allFields.find(item=>item.key===dietKey);
         let selector;

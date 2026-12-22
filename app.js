@@ -14,7 +14,7 @@ const icons = {
 };
 const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
 const routes = {
-  home: ['首页', 'home'], goals: ['目标设置', 'target'], conditions: ['条件反馈', 'sliders'],
+  home: ['首页', 'home'], microbes: ['微生态协商', 'pulse'], goals: ['目标设置', 'target'], conditions: ['条件反馈', 'sliders'],
   execution: ['执行过程', 'pulse'], history: ['效果记录', 'chart'],
   archive: ['生态档案', 'leaf'], finish: ['结束体验', 'arrow'], exception: ['异常处理', 'help'], privacy: ['数据与隐私', 'shield'], portrait: ['肠道生态画像', 'leaf']
 };
@@ -290,7 +290,8 @@ function exception(view) {
 }
 const designer = mountDesigner(main);
 const portrait = mountPortrait(main, render);
-const views = { home, goals, conditions, execution, history: historyView, exception, privacy, portrait: portrait.view, archive: view => exhibitionArchive.view(view, state),
+const microbeDesk = microbeWorkspace.mount(main, render);
+const views = { home: view => microbeWorkspace.dashboard() + home(view), microbes: microbeDesk.view, goals, conditions, execution, history: historyView, exception, privacy, portrait: portrait.view, archive: view => exhibitionArchive.view(view, state),
   finish: () => exhibitionArchive.finish(state) };
 function render() {
   const [hash, view] = location.hash.slice(1).split('/');
@@ -306,11 +307,13 @@ function render() {
   document.querySelector('#crumb').textContent = routes[route][0];
   document.querySelector('#nav').innerHTML = Object.entries(routes).filter(([key]) => {
     if (!portrait.isComplete()) return key === 'portrait';
+    if (['goals','conditions','execution','history'].includes(key)) return false;
     return key !== 'exception' || ['paused','review'].includes(state.stage) || ended();
   }).map(([key,[name,symbol]]) => `<a href="#${key}" ${route === key ? 'aria-current="page"' : ''}>${icon(symbol)}${name}</a>`).join('');
   main.innerHTML = views[route](shared ? location.hash.slice('#archive/'.length) : view);
   main.toggleAttribute('data-personal-output-locked', !shared && !exhibitionArchive.simulationCompleted(state));
   designer.render(route, shared ? 'shared' : view);
+  if (route === 'microbes') microbeDesk.tick();
 }
 function revoke() {
   for (const [key] of scopes) state.access[key] = false;

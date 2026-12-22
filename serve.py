@@ -15,7 +15,7 @@ MAX_BYTES = 8 * 1024 * 1024
 ASSETS = {"index.html", "style.css", "app.js", "blueprint.js", "microbiome.webp",
           "designer.css", "designer.js", "portrait.js", "portrait-data.js", "portrait-art.js", "portrait.css", "design.json",
           "microbiome-evidence.js", "microbiome-rules.js", "questionnaire.css", "questionnaire-knowledge.js", "questionnaire-rules.js", "questionnaire-ui.js",
-          "session.js", "qr.js", "fingerprint.js", "archive.js", "archive.css", "print.css",
+          "microbe-workspace.js", "microbe-workspace.css", "session.js", "qr.js", "fingerprint.js", "archive.js", "archive.css", "print.css",
           "vendor/qrcode-generator.js", "vendor/html-to-image.js", "vendor/pdf-lib.js",
           "toy-recognition.js", "kiosk-print.js", "toy-recognition.css", "models/toy_best.onnx", "models/toy-classes.json",
           "vendor/ort/ort.webgpu.min.mjs", "vendor/ort/ort-wasm-simd-threaded.asyncify.mjs",

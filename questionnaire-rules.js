@@ -1,11 +1,14 @@
 const questionnaireRules = (() => {
   const { frequency, frequencyLabels, stages } = ecologyData;
   const fields = stages.flatMap(stage=>stage.fields);
+  const toyDietLabels = ['没有吃', '少吃', '频繁吃'];
   const dietCount = (answers,id) => frequency.indexOf(answers['diet-'+id]);
   function labelValue(key,value,answers) {
     const field=fields.find(item=>item.key===key);
     if (key==='bristol' && typeof value==='string') return value[0]+' 型 · '+(ecologyData.stoolDetails[Number(value[0])-1] ?? value);
     if (field?.food) {
+      const toyLevel = answers?.dietToys?.[field.food.id];
+      if (toyLevel != null) return toyDietLabels[toyLevel];
       const week=answers?.dietWeek?.[field.food.id];
       const days=Array.isArray(week)?week.length:answers?.dietDays?.[field.food.id];
       return days!=null ? '上周 '+days+' 天' : frequencyLabels[frequency.indexOf(value)] ?? value;
@@ -27,5 +30,5 @@ const questionnaireRules = (() => {
     }
     return result;
   }
-  return { dietCount, labelValue, alcoholKey, privateRows };
+  return { toyDietLabels, dietCount, labelValue, alcoholKey, privateRows };
 })();

@@ -63,6 +63,16 @@ const questionnaireUI = (() => {
   function foodDiary(field,answers,follow,clear) {
     const {food,key,diary}=field;
     const {style}=diary;
+    const toyLevel=answers.dietToys?.[food.id];
+    if (toyLevel != null) {
+      return `<section class="diet-diary" aria-labelledby="food-diary-title">
+        <div class="diet-hero">${ecologyArt(food.id)}<div><h1 id="food-diary-title" tabindex="-1">${food.category}</h1>
+        <p>已从你确认的食玩数量录入，也可在这里调整。</p></div></div>
+        <fieldset class="diet-week"><legend>食玩问答</legend><div class="diet-week-actions">
+        ${questionnaireRules.toyDietLabels.map((label, level) => `<button type="button" data-diet-key="${key}"
+          data-toy-diet="${level}" aria-pressed="${toyLevel === level}">${label}</button>`).join('')}
+        </div></fieldset>${follow}</section>`;
+    }
     const picked=answers.dietWeek?.[food.id];
     const count=picked?.length??answers.dietDays?.[food.id];
     const legacy=count==null && answers[key]!=null;

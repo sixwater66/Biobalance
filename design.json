@@ -1,1 +1,15 @@
-{}
+{
+  "portrait:page:1/%3Aintro/intro/section-1/div-1/section-1/p-1": {
+    "text": "回答五个阶段的问题。探索日常生活与微生物的关系。"
+  },
+  "portrait:page:1/%3Aintro/intro/section-1/div-1/section-1/p-2": {
+    "text": "约 3–5 分钟。"
+  },
+  "global:footer": {
+    "text": "BioBalance"
+  },
+  "home:hero:1/img-1": {
+    "width": 418,
+    "height": 281
+  }
+}
