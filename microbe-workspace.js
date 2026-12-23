@@ -64,8 +64,7 @@ const microbeWorkspace = (() => {
       `;
   }
   function comparison(s) {
-    return `<div class="mw-actions" aria-label="调节目标">${goals.map((goal,i)=>btn('goal',s.goal===i?'已选 · '+goal:goal,i,s.goal===i)).join('')}</div>
-      <p>本轮目标：${goals[s.goal] ?? '尚未选择'}。可供分配 <strong>${budget()} 模拟资源点</strong>。供给随当前饮食记录中的纤维类食物变化。</p>
+    return `<p>可供分配 <strong>${budget()} 模拟资源点</strong>。供给随当前饮食记录中的纤维类食物变化。</p>
       <div class="mw-modes" tabindex="0" aria-label="横向比较三个模式">${modes.map((m,i)=>`<article class="${s.mode===i?'mw-selected':''}">${icon(m.art)}<h3>${m.name}</h3>
       <div class="mw-food">${[['greens'],['oats','soy','greens'],['oats','soy','lemon']][i].map(ecologyArt).join('')}</div><p>菌群能利用的食物原料：${m.substrate}</p><strong>底物需求 ${m.cost} 点</strong><p>运行条件：足额供给${i>0?'并满足交叉喂养需求':''}。</p><meter min="0" max="${budget()}" value="${m.cost}"></meter>
       <details ${s.mode===i?'open':''}><summary>路径、条件与代价</summary><p>${m.path}</p><p>${m.roles} · ${m.products}</p><p>${m.tradeoff} ${m.context}</p></details>
