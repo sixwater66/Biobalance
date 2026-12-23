@@ -12,8 +12,8 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parent
 DESIGN = ROOT / "design.json"
 MAX_BYTES = 8 * 1024 * 1024
-ASSETS = {"index.html", "style.css", "app.js", "blueprint.js", "microbiome.webp",
-          "designer.css", "designer.js", "portrait.js", "portrait-data.js", "portrait-art.js", "portrait.css", "design.json",
+ASSETS = {"all-pages-neumorphism.css", "index.html", "style.css", "app.js", "blueprint.js", "microbiome.webp",
+          "neumorphism-preview.css", "designer.css", "designer.js", "portrait.js", "portrait-data.js", "portrait-art.js", "portrait.css", "design.json",
           "microbiome-evidence.js", "microbiome-rules.js", "questionnaire.css", "questionnaire-knowledge.js", "questionnaire-rules.js", "questionnaire-ui.js",
           "microbe-workspace.js", "microbe-workspace.css", "session.js", "qr.js", "fingerprint.js", "archive.js", "archive.css", "print.css",
           "vendor/qrcode-generator.js", "vendor/html-to-image.js", "vendor/pdf-lib.js",

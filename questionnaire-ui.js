@@ -2,8 +2,10 @@ const questionnaireUI = (() => {
   const { stages, symptoms } = ecologyData;
   const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const pageList = stages.flatMap((stage,index)=>stage.pages.map((fields,part)=>({
-    ...stage, index, part, fields, count:stage.pages.length, id:fields[0]?.key ?? 'review'
+    ...stage, index, part, fields, count:stage.pages.length, id:fields[0]?.key ?? (index===0 && part===0?'diet-intake':'review')
   })));
+  const visiblePages = answers => pageList.filter(page => !page.fields[0]?.food ||
+    !Object.hasOwn(answers.dietToys ?? {}, page.fields[0].food.id));
   const sources = questionnaireKnowledge.sources;
   const sourceLinks = items=>items.map(([label,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`).join(' · ');
   const introduction = () => `<details class="ecology-info questionnaire-sources"><summary>问卷依据与使用范围</summary>
@@ -181,16 +183,17 @@ const questionnaireUI = (() => {
     return value!=null && value!=='' && (!Array.isArray(value)||value.length>0);
   }
   function answerProgress(answers,page) {
-    const all=pageList.flatMap(item=>item.fields);
+    const all=visiblePages(answers).flatMap(item=>item.fields);
     const answered=all.filter(field=>hasAnswer(answers,field)).length;
     const percent=Math.round(answered/all.length*100);
     if(!page.fields.length) return `已答 ${answered} / ${all.length} 题 · ${percent}%`;
-    const first=pageList.slice(0,pageList.indexOf(page)).reduce((count,item)=>count+item.fields.length,1);
+    const currentPages=visiblePages(answers);
+    const first=currentPages.slice(0,currentPages.indexOf(page)).reduce((count,item)=>count+item.fields.length,1);
     const last=first+page.fields.length-1;
     const position=first===last?first:`${first}–${last}`;
     return `第 ${position} 题 / 共 ${all.length} 题 · 已完成 ${percent}%`;
   }
-  const topicLabels=['认识身体','肠道运行','饮食资源','生活方式','复核与生成'];
+  const topicLabels=['饮食资源','肠道运行','生活方式','复核与生成'];
   function topicNavigation(answers,page) {
     return `<nav class="questionnaire-topic-nav" aria-label="问卷主题">
       <span id="questionnaire-answer-progress" class="questionnaire-progress-copy" aria-live="polite">${answerProgress(answers,page)}</span>
@@ -247,5 +250,5 @@ const questionnaireUI = (() => {
     const {combined,single}=microbiomeRules.analyse(answers);
     return [...combined,...single].map(item=>insight(item,true));
   }
-  return {pageList,question,body,answerProgress,topicNavigation,showTopicPosition,introduction,observations,review,printableInsights,lifestyleHeading,weekStatus};
+  return {visiblePages,pageList,question,body,answerProgress,topicNavigation,showTopicPosition,introduction,observations,review,printableInsights,lifestyleHeading,weekStatus};
 })();

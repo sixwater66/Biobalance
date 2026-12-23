@@ -102,10 +102,7 @@ const physicalToys = (() => {
         '<input type="number" min="0" max="999" aria-label="'+name+'数量" name="'+key+'" value="'+(counts[key]||0)+'">'+
         '<button type="button" data-count="'+key+'" data-delta="1" aria-label="增加">+</button>'+
         '<button type="button" data-count="'+key+'" data-delta="0">删除</button></label>').join('')+
-        '<label>底胶 <select name="gel">'+[['slow','偏慢'],['medium','适中'],['fast','偏快']].map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+
-        '</select></label><p>肠道转运模拟：'+({slow:'偏慢',medium:'适中',fast:'偏快'}[inferredTransit]||'资料不足，请选择体验底胶')+'</p>'+
-        '<button type="submit">确认结果</button>';
-      form.elements.gel.value = exhibitionSession.current?.gutTransitSimulation?.selectedGel || inferredTransit || 'medium';
+        '<button type="submit">确认数量并录入</button>';
     };
     const capture = async source => {
       const w=source.videoWidth || source.width,h=source.videoHeight || source.height;
@@ -178,23 +175,12 @@ const physicalToys = (() => {
       const current=exhibitionSession.current;
       exhibitionSession.update({physicalBagRecognition:bag,
         ecologyProfile:current.ecologyProfile ? {...current.ecologyProfile, physicalResources:resources} : null,
-        gutTransitSimulation:{inferredTransit,recommendedGel:inferredTransit,selectedGel:form.elements.gel.value,confirmedAt:new Date().toISOString()},
         physicalExperience:{...current.physicalExperience,bagCompleted:true}});
       onConfirmed(resources);
-      showGelStep();
+      dialog.close();
     };
-    function showGelStep() {
-      form.hidden = false;
-      status.textContent='请将选择的底胶加入你的透明捏捏袋。';
-      form.innerHTML='<button type="button">已加入底胶，继续体验</button>';
-      form.querySelector('button').onclick=()=>{
-        exhibitionSession.update({physicalExperience:{...exhibitionSession.current.physicalExperience,gelAdded:true}});
-        dialog.close();
-      };
-    }
     const saved=exhibitionSession.current?.physicalBagRecognition;
     if(saved){raw=saved.rawDetections; originalCounts=saved.originalCounts; recognizedAt=saved.recognizedAt; modelVersion=saved.modelVersion; review(saved.confirmedCounts);}
-    if (saved && !exhibitionSession.current.physicalExperience?.gelAdded) showGelStep();
     dialog.showModal();
   }
   return {open, labels, detect, get provider() { return provider; }};

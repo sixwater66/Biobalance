@@ -20,7 +20,7 @@ const exhibitionArchive = (() => {
   const profileLink = '<a class="button secondary" href="#portrait">返回生态画像</a>';
   const scientific = '档案基于自述问答和 2037 情境模拟。生态指纹是生成式视觉标识。真实菌群组成、胆汁酸变化和健康状况均需专业检测。';
 
-  const simulationCompleted = state => microbeWorkspace.completed() || state.events.some(event=>event.decision?.action==='complete');
+  const simulationCompleted = state => microbeWorkspace.completed();
 
   function snapshot(state) {
     const session = exhibitionSession.current;
@@ -232,61 +232,92 @@ const exhibitionArchive = (() => {
   let localArchive = false;
   let stateForExport;
   const outputLocked = data => !data.management.completed;
-  function view(token, state) {
+  const libraryKey = 'biobalance-archive-library-v1';
+  let libraryError = '';
+  function savedArchives() {
     try {
-      localArchive = token === undefined;
-      if (!localArchive && !token) throw Error('缺少档案编码');
-      archiveData = localArchive ? snapshot(state) : ecologyQR.decode(token);
-      archiveToken = localArchive ? ecologyQR.encode(archiveData) : token;
-      stateForExport = localArchive ? state : null;
-    } catch (error) {
-      clear();
-      return '<section class="archive-page"><div class="archive-panel"><h1>无法打开这份档案</h1><p>' + escape(error.message) +
-        '。请重新扫描完整的二维码。</p><a class="button" href="#portrait">打开 BioBalance</a></div></section>';
+      const items=JSON.parse(localStorage.getItem(libraryKey)??'[]');
+      return Array.isArray(items)?items.filter(item=>{
+        try {return ecologyQR.decode(item.token).sessionId===item.data.sessionId;} catch {return false;}
+      }).slice(0,10):[];
+    } catch {return [];}
+  }
+  function remember(state) {
+    if(!exhibitionSession.current?.ecologyProfile || !simulationCompleted(state)) return;
+    const data=snapshot(state), token=ecologyQR.encode(data);
+    const previous=savedArchives();
+    const existing=previous.find(item=>item.data.sessionId===data.sessionId);
+    if(existing && JSON.stringify(existing.data)===JSON.stringify(data)) return;
+    try {
+      localStorage.setItem(libraryKey,JSON.stringify([{data,token},...previous.filter(item=>item.data.sessionId!==data.sessionId)].slice(0,10)));
+      libraryError='';
+    } catch {libraryError='本机存储空间不足，档案未保存。请下载或打印自己的二维码后再开始下一位体验。';}
+  }
+  const toolbar = () => '<div class="archive-toolbar">'+profileLink+'<a class="button" href="#microbes">继续生态管理</a>'+
+    (kioskPrint.enabled?button('printer-pair','工作人员配对'):'')+
+    (exhibitionSession.current?'<button type="button" data-experience="restart">开始下一位体验</button>':'')+'</div>';
+  const archiveTabs = (data,panel) => ['record','card','label'].map((key,index)=>
+    '<a class="button" data-archive-tab="'+key+'" aria-current="'+(panel===key?'page':'false')+'" href="#archive/saved-'+data.sessionId+'~'+key+'">'+
+    ['查看协商记录','查看生态身份卡','打印生态标签'][index]+'</a>').join('');
+  function library(selected,panel) {
+    const items=savedArchives();
+    return '<section class="archive-library" aria-label="最近观众的生态档案"><h2>观众生态档案 <small>'+items.length+' / 10</small></h2>'+
+      '<p class="archive-library-note">仅展示纪念档案，不展示问卷原始答案。最多保留十份，新增档案替换最旧的一份；已保存的二维码仍可独立查看纪念档案。</p>'+
+      (libraryError?'<p role="alert">'+libraryError+'</p>':'')+
+      (items.length?'<div class="archive-library-list">'+items.map(({data})=>{
+        const id=identity(data);
+        return '<article class="archive-entry" aria-current="'+(selected===data.sessionId)+'"><div class="archive-entry-top"><div><b>BioBalance</b><p>个人数字生态档案</p><h3>我的生态档案</h3><p>生态编号 '+id.displayId+'</p><p>生成于 '+id.dateTime+'</p></div>'+ecologyFingerprint.render(data)+'</div><div class="archive-actions">'+
+          archiveTabs(data,selected===data.sessionId?panel:null)+'</div></article>';
+      }).join('')+'</div>':'<p>还没有完成的档案。完成微生态管理的四个阶段后，本轮档案会自动保存到这里。</p>')+'</section>';
+  }
+  function view(token, state) {
+    if(token===undefined) {
+      clear();localArchive=true;
+      return '<section class="archive-page">'+toolbar()+library(null)+'<p role="status" data-export-status></p></section>';
     }
-    const data = archiveData;
-    const id = identity(data);
-    const locked = outputLocked(data);
-
-    const qrUrl = ecologyQR.url(archiveToken);
-    return '<section class="archive-page"' + (locked?' data-output-locked':'') + '><header class="archive-heading"><div>' + brand(locked ? '阶段性纪念预览' : localArchive ? '个人数字生态档案' : '只读纪念档案') +
-      '<h1>我的生态档案</h1><p>生态编号 ' + id.displayId + '</p><p>生成于 ' + id.dateTime + '</p></div>' + ecologyFingerprint.render(data) + '</header>' +
-      '<div class="archive-actions">' + (localArchive ? profileLink + '<a class="button" href="#microbes">继续微生态管理</a><a class="button" href="#finish">结束体验</a>' :
-        (exhibitionSession.current ? '<a class="button secondary" href="#portrait">返回当前体验</a>' : '') +
-        '<button type="button" data-experience="restart" class="primary">开始新的独立体验</button>') + '</div>' +
-      relations(data, stateForExport) + microbeWorkspace.summary(data.negotiation) + '<section class="archive-panel"><h2>食玩领取清单与资源构成</h2>' +
-      foodList(data, true) + physicalSummary(data) + bag(data,true) + '<p class="muted">公开快照只呈现食玩，已省略抗生素等私人记录。</p><div data-food-info aria-live="polite"></div></section>' +
-      (localArchive ? questionnaireUI.observations(exhibitionSession.current.answers) : '') +
-      '<section class="archive-panel"><h2>保存与打印</h2>' +
-      (locked ? '<p>完成一轮微生态模拟后，可解锁所有下载、打印和扫码分享。</p>' : '') +
-      '<div class="archive-actions">' +
-      Object.entries(templateNames).map(([key,name]) => button('template',name,'data-template="' + key + '" aria-pressed="' + (key === outputType) + '"' + (locked?' disabled':''))).join('') +
-      '</div><div class="archive-actions">' + button('png','下载 PNG',locked?'disabled':'') + button('pdf','下载 PDF',locked?'disabled':'') + (localArchive && kioskPrint.enabled && !locked ? button('kiosk','打印我的微生态标签') + button('printer-status','检查打印机') + button('printer-pair','工作人员配对') + button('print','系统打印') : '') +
-      (locked ? '' : '<a class="button secondary" data-archive-link href="' + escape(qrUrl) + '" target="_blank" rel="noopener">打开扫码链接</a>') + '</div>' +
-      (localArchive && !locked ? '<label class="archive-private"><input type="checkbox" data-private> A5 可附上私人问答与完整协商记录</label>' : '') +
-      '<p role="status" data-export-status></p><div class="archive-preview">' + (locked ? '' : templates(data,ecologyQR.graphic(qrUrl),outputType,null,stateForExport)) +
-      '</div></section><p class="archive-disclaimer">' + scientific + '</p></section>';
-  }
-
-  function profileTools() {
-    const data = snapshot(exhibitionSession.current.managementState ?? { events: [], access: {}, stage: 'idle' });
-    const answers = exhibitionSession.current.answers;
-    const privateData = { ...data, privateMark: JSON.stringify(Object.entries(answers).sort(([a],[b]) => a.localeCompare(b))),
-      antibiotic: ecologyData.antibioticUsed(answers.antibiotic) };
-    return '<section class="ecology-info ecology-archive"><div class="ecology-info-title">' + ecologyFingerprint.render(privateData) +
-      '<div><h2>我的生态指纹</h2><p>由本次问答和模拟协同操作生成。公开纪念版省略私人因素。</p></div></div>' +
-      '<div class="archive-actions"><a class="button primary" href="#archive">' + (outputLocked(data)?'查看阶段性档案':'查看完整生态档案') + '</a>' +
-      (outputLocked(data)?'':'<a class="button" href="#archive" data-output="label">打印实体标签</a>') + '<a class="button" href="#microbes">继续微生态管理</a>' +
-      '<a class="button" href="#finish">结束体验</a></div><details><summary>查看食玩领取清单</summary>' + foodList(data) + '</details></section>';
-  }
-
-  function finish(state) {
-    const data = snapshot(state);
-    return '<section class="archive-page"' + (outputLocked(data)?' data-output-locked':'') + '><div class="archive-panel archive-heading"><div><h1>结束本次体验</h1><p>' +
-      identity(data).displayId + '</p></div>' + ecologyFingerprint.render(data) + '</div><div class="archive-actions">' +
-      (outputLocked(data) ? '<a class="button" href="#archive">查看阶段性档案</a><a class="button" href="#microbes">继续微生态管理</a>' :
-      '<a class="button primary" href="#archive" data-output="a5">保存个人档案</a><a class="button" href="#archive" data-output="card">打印身份卡</a><a class="button" href="#archive" data-output="label">打印实体标签</a>') + profileLink +
-      '<button type="button" data-experience="end" class="danger">结束并清除数据</button></div></section>';
+    let panel='card';
+    let currentArchive=false;
+    try {
+      const saved=token?.startsWith('saved-');
+      if(saved) {
+        const [id,tab]=token.slice(6).split('~');
+        const item=savedArchives().find(item=>item.data.sessionId===id);
+        if(!item) throw Error('这份档案已不在本机最近十份列表中，请扫描自己保存的二维码');
+        archiveData=item.data;archiveToken=item.token;panel=tab;
+        localArchive=true;
+      } else {
+        localArchive=token===undefined;
+        if(!localArchive && !token) throw Error('缺少档案编码');
+        archiveData=localArchive?snapshot(state):ecologyQR.decode(token);
+        archiveToken=localArchive?ecologyQR.encode(archiveData):token;
+        currentArchive=localArchive;
+      }
+      stateForExport=currentArchive?state:null;
+      if(['card','label','a5'].includes(panel)) outputType=panel;
+    } catch(error) {
+      clear();
+      return '<section class="archive-page"><h1>生态档案</h1><p role="alert">'+escape(error.message)+'</p>'+library(null)+profileLink+'</section>';
+    }
+    const data=archiveData, id=identity(data), locked=outputLocked(data), qrUrl=ecologyQR.url(archiveToken);
+    const record=panel==='record'?(microbeWorkspace.summary(data.negotiation)||relations(data,stateForExport)):'';
+    return '<section class="archive-page"'+(locked?' data-output-locked':'')+'>'+toolbar()+
+      (localArchive?library(data.sessionId,panel):'')+
+      '<header class="archive-heading"><div class="archive-cover-content"><div>'+brand(locked?'阶段性纪念预览':'个人数字生态档案')+
+      '<h1>我的生态档案</h1><p>生态编号 '+id.displayId+'</p><p>生成于 '+id.dateTime+'</p></div>'+ecologyFingerprint.render(data)+'</div>'+
+      '<div class="archive-actions">'+(localArchive?archiveTabs(data,panel):
+        button('template','查看生态身份卡','data-template="card" aria-pressed="'+(outputType==='card')+'"'+(locked?' disabled':''))+
+        button('template','打印生态标签','data-template="label" aria-pressed="'+(outputType==='label')+'"'+(locked?' disabled':'')))+
+      '</div></header><div data-archive-record>'+record+'</div>'+
+      (panel==='record'?'<p role="status" data-export-status></p>':
+      '<section class="archive-panel"><h2>档案保存与输出</h2>'+
+      (locked?'<p>请完成微生态工作区的环境监测、模式比较、资源协商和执行反馈四个阶段，再下载、打印或分享档案。</p>':'')+
+      '<div class="archive-actions">'+button('template','查看完整档案','data-template="a5" aria-pressed="'+(outputType==='a5')+'"'+(locked?' disabled':''))+
+      button('png','下载 PNG',locked?'disabled':'')+button('pdf','保存个人档案（PDF）',locked?'disabled':'')+
+      (localArchive&&kioskPrint.enabled&&!locked?button('kiosk','打印一张')+button('printer-status','检查打印机'):'')+
+      (!locked?button('print','系统打印')+'<a class="button secondary" data-archive-link href="'+escape(qrUrl)+'" target="_blank" rel="noopener">打开自己的扫码档案</a>':'')+'</div>'+
+      (currentArchive&&!locked?'<label class="archive-private"><input type="checkbox" data-private> A5 可附上私人问答与完整协商记录</label>':'')+
+      '<p role="status" data-export-status></p><div class="archive-preview">'+(locked?'':templates(data,ecologyQR.graphic(qrUrl),outputType,null,stateForExport))+
+      '</div></section>')+'<p class="archive-disclaimer">'+scientific+'</p></section>';
   }
 
   function clear() {
@@ -377,10 +408,16 @@ const exhibitionArchive = (() => {
     const target = event.target.closest('[data-archive]');
     if (!target) return;
     const wrap = target.closest('.archive-page');
-    if (!wrap || !archiveData) return;
+    if (!wrap) return;
     const action = target.dataset.archive;
+    if(action==='printer-pair') {
+      if(!kioskPrint.enabled || !localArchive) return;
+      kioskPrint.pair().then(text=>{wrap.querySelector('[data-export-status]').textContent=text;});
+      return;
+    }
+    if(!archiveData) return;
     if (['kiosk','printer-status','printer-pair'].includes(action)) {
-      if (!kioskPrint.enabled || !localArchive || outputLocked(archiveData)) return;
+      if (!kioskPrint.enabled || !localArchive || (action==='kiosk' && outputLocked(archiveData))) return;
       const wrap = target.closest('.archive-page');
       const status = wrap.querySelector('[data-export-status]');
       if (action !== 'kiosk') {
@@ -412,11 +449,17 @@ const exhibitionArchive = (() => {
     if (action === 'template') {
       if(outputLocked(archiveData)) return;
       outputType = target.dataset.template;
+      wrap.querySelector('[data-archive-record]')?.replaceChildren();
+      if(location.hash.startsWith('#archive/saved-')) history.replaceState(null,'','#archive/saved-'+archiveData.sessionId+'~'+outputType);
       wrap.querySelectorAll('[data-template]').forEach(control => control.setAttribute('aria-pressed', String(control === target)));
       renderOutput(wrap.querySelector('.archive-preview'), archiveData, archiveToken, outputType,null,stateForExport);
     }
     if (['png','pdf','print'].includes(action) && !document.querySelector('#specimen-output')) exportFile(action,wrap);
   });
 
-  return { view, profileTools, finish, clear, simulationCompleted };
+  function negotiationView(state) {
+    const record=microbeWorkspace.summary(exhibitionSession.current?.microbeNegotiation);
+    return record || relations(snapshot(state),state);
+  }
+  return { view, remember, clear, simulationCompleted, negotiationView };
 })();

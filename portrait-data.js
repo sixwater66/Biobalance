@@ -88,6 +88,9 @@ const ecologyData = (() => {
     ]},
     {title:'复核与生成',subtitle:'核对这次记录，再生成你的肠道生态画像。',pages:[[]]}
   ];
+  stages.splice(0,1);
+  stages.splice(0,2,stages[1],stages[0]);
+  stages[0].pages.unshift([]);
   for(const stage of stages) stage.fields=stage.pages.flat().flatMap(field=>[field,...(field.follow??[])]);
   return { stages, foods, capsule, frequency, frequencyLabels, weekdays, noWeekUse, warningOptions, symptoms, stoolDetails, antibioticUsed };
 })();

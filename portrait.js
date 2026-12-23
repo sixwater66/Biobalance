@@ -9,7 +9,7 @@ const mountPortrait = (() => {
   const escape = value => String(value).replace(/[&<>"']/g, char =>
     ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
   const ui = questionnaireUI;
-  const pages = ui.pageList;
+  const allPages = ui.pageList;
   const allFields = stages.flatMap(stage=>stage.fields);
   const legacyPages = ['age','conditions','bowel7','symptomDays','symptomDays','symptomDays','warning',
     'diet-coffee','diet-salmon','diet-yogurt','diet-walnut','diet-beer','antibiotic','probiotic','otherDrug','sleep'];
@@ -38,6 +38,7 @@ const mountPortrait = (() => {
 
   return function mountPortrait(main, refresh) {
     let answers = {};
+    let pages = allPages;
     let pageIndex = 0;
     let screen = 'intro';
     let completed = false;
@@ -49,6 +50,7 @@ const mountPortrait = (() => {
     function restore() {
       const saved = exhibitionSession.current;
       answers = saved?.answers ?? {};
+      pages = ui.visiblePages(answers);
       const progress = saved?.surveyProgress;
       const savedId = progress?.version===2 ? progress.pageId : legacyPages[progress?.pageIndex];
       const id = ({conditions:'gutSymptoms',bowel7:'bristol',symptomDays:'gutSymptoms',warning:'gutSymptoms',
@@ -56,7 +58,8 @@ const mountPortrait = (() => {
       pageIndex = Math.max(0,pages.findIndex(page=>page.id===id || page.fields.some(field=>field.key===id)));
       screen = saved?.surveyProgress?.screen ?? 'intro';
       completed = saved?.surveyProgress?.completed ?? false;
-      selected = manual = null;
+      selected = null;
+      manual = saved?.gutTransitSimulation?.selectedGel ?? null;
       pointer = displacement = { x: 0, y: 0 };
       cancelAnimationFrame(animationFrame);
       animationFrame = null;
@@ -70,8 +73,8 @@ const mountPortrait = (() => {
             setToyDiet(field, resources[field.food.id]);
           }
         }
-        persist();
-        refresh();
+        pageIndex=0;
+        draw(false);
       });
     });
 
@@ -90,8 +93,13 @@ const mountPortrait = (() => {
     function survey() {
       const page = pages[pageIndex];
       const review = page.id==='review';
-      const diet = page.index===2;
-      const lifestyle = page.index===3;
+      const diet = page.index===0;
+      const lifestyle = page.index===2;
+      if(page.id==='diet-intake') return `<div class="ecology-heading"><h1>饮食资源</h1><p>先识别袋中的食玩并核对数量，已录入的食物会自动跳过问答。</p></div>
+        ${ui.topicNavigation(answers,page)}
+        <section class="ecology-info"><h2>拍照识别或手动录入</h2>${button('physical-toys','识别实体食玩',true)}
+        <p>${exhibitionSession.current?.physicalBagRecognition?.confirmationStatus==='confirmed'?'数量已录入，请继续填写剩余食物。':'也可以跳过识别，直接填写饮食问答。'}</p></section>
+        <form class="ecology-form"><div class="ecology-actions">${button('back','返回')}${button('forward','填写剩余饮食问答',true)}</div></form>`;
       const controls = page.id==='gutSymptoms' ? ui.body(page.fields,answers,warningMarkup()) : page.fields.map(field=>ui.question(field,answers)).join('');
       return `<div class="ecology-meta">${button('back','‹ 返回')}</div>
         ${ui.topicNavigation(answers,page)}
@@ -106,10 +114,10 @@ const mountPortrait = (() => {
     function intro() {
       return `<div class="ecology-heading"><p class="ecology-kicker">BIOBALANCE</p><h1 tabindex="-1">认识你体内的<br>另一个生态世界。</h1><p>每一次饮食和生活选择，都可能改变肠道微生物共享的资源与环境。</p></div>
         ${illustration(['greens','lemon','coffee','avocado','yogurt','salmon'])}
-        <section class="ecology-intro-text"><h2>建立你的肠道生态画像</h2><p>回答五个阶段的问题。把饮食答案变成透明捏捏袋里的食玩，探索它们与微生物的关系。</p>
+        <section class="ecology-intro-text"><h2>建立你的肠道生态画像</h2><p>依次完成饮食资源、肠道运行与生活方式。把饮食答案变成透明捏捏袋里的食玩，探索它们与微生物的关系。</p>
         <p class="ecology-muted">约 3–5 分钟 · 2037 未来情境模拟。问答保留在当前标签页，结束体验后清除。公开纪念档案只分享饮食构成和模拟协同摘要。</p></section>
         ${ui.introduction()}
-        <div class="ecology-actions">${exhibitionSession.current ? button('resume','继续上次体验',true) + button('restart','重新开始') : button('start','开始新的生态体验 →',true)}</div>`;
+        <div class="ecology-actions">${exhibitionSession.current ? button('resume','继续上次体验',true) + button('restart','重新开始') : button('start','开始新的体验',true)}</div>`;
     }
 
     function bag(mode) {
@@ -124,9 +132,9 @@ const mountPortrait = (() => {
             `<i style="--x:${x}%;--y:${y}%;--delay:${index * -.43}s"></i>`).join('')}</div>
           <div class="ecology-pieces">${pieces.map((id,index) => {
             const food = foodById[id];
-            return `<button type="button" class="ecology-piece" data-ecology-piece="${id}" aria-pressed="${selected === id}"
+            return `<button type="button" class="ecology-piece" data-ecology-piece="${id}" aria-label="${food.name}" aria-pressed="${selected === id}"
                 style="--tilt:${(index * 13 % 25) - 12}deg;--jitter:${(index * 17 % 15) - 7}px;--delay:${(index % 9) * -.37}s">
-              <span class="ecology-piece-art">${ecologyArt(id)}</span><span>${food.name}</span><small>${food.category}</small></button>`;
+              <span class="ecology-piece-art" aria-hidden="true">${ecologyArt(id)}</span></button>`;
           }).join('') || '<p class="ecology-empty">本次记录没有可放入袋中的食玩。</p>'}</div>
         </div>`;
     }
@@ -186,8 +194,9 @@ const mountPortrait = (() => {
         </section>
         ${background(inferred)}${ui.observations(answers)}${warningMarkup()}
         <p class="ecology-note">画像呈现自述的饮食资源和生态背景。食玩数量表示摄入频率档位。转运是视觉模拟，真实菌群状态与转运速度需专业检测。</p>
-        <div class="ecology-actions">${button('review','修改问答')}${button('continue','下一步',true)}</div>
-        ${exhibitionArchive.profileTools()}`;
+        <div class="ecology-actions">${button('review','修改问答')}${button('continue','进入微生态管理',true)}</div>
+        <p class="ecology-note">完成微生态工作区的环境监测、模式比较、资源协商、执行反馈四个阶段后，才能打印档案标签。</p>
+        `;
     }
 
     function nextScreen() {
@@ -198,16 +207,28 @@ const mountPortrait = (() => {
     }
 
     function view(subpage) {
-      return viewContent(subpage) + button("physical-toys","识别实体食玩");
+      return viewContent(subpage);
     }
 
     function viewContent(subpage) {
       const currentScreen = subpage === 'welcome' ? 'intro' : screen;
-      const screens = {intro,survey,profile,next:nextScreen};
+      const screens = {intro,survey,gel:gelScreen,profile,next:nextScreen};
       return `<section class="ecology" data-design-scope="${currentScreen === 'survey' ? 'questionnaire-' + pages[pageIndex].id : currentScreen}"><div class="ecology-shell">${currentScreen !== 'intro' && exhibitionSession.current ? '<p class="ecology-session-id">' + exhibitionSession.current.displayId + '</p>' : ''}${screens[currentScreen]()}</div></section>`;
     }
 
+    function gelScreen() {
+      const inferred=inferTransit(answers);
+      const name={slow:'慢',medium:'匀速',fast:'快'}[inferred??'medium'];
+      return `<div class="ecology-heading"><h1>加入现场模拟底胶</h1><p>${inferred?'根据肠道问答，本轮体验倾向为「'+name+'」。':'现有回答不足以确定倾向，本轮使用「匀速」模拟默认值。'}</p>
+        <p>请取用现场标有「${name}」的底胶，加入透明捏捏袋。</p>
+        <p class="ecology-muted">这里的推荐仅用于现场模拟体验。</p></div>
+        <form data-gel-form><button type="submit" class="primary">已加入底胶，生成生态画像</button></form>`;
+    }
+
     function draw(focus) {
+      const currentId=pages[pageIndex]?.id;
+      pages=ui.visiblePages(answers);
+      pageIndex=Math.max(0,pages.findIndex(page=>page.id===currentId));
       pointer = { x: 0, y: 0 };
       displacement = { x: 0, y: 0 };
       persist();
@@ -399,6 +420,15 @@ const mountPortrait = (() => {
       if(event.target.hasAttribute('data-topic-slider')) jumpToTopic(Number(event.target.value),true);
     });
     main.addEventListener('submit', event => {
+      if(event.target.matches('[data-gel-form]')) {
+        event.preventDefault();
+        if(!event.target.reportValidity()) return;
+        const selectedGel=inferTransit(answers)??'medium';
+        const current=exhibitionSession.current;
+        exhibitionSession.update({gutTransitSimulation:{inferredTransit:inferTransit(answers),recommendedGel:inferTransit(answers),selectedGel,confirmedAt:new Date().toISOString()},
+          physicalExperience:{...current.physicalExperience,gelAdded:true}});
+        manual=selectedGel;completed=true;screen='profile';draw(true);return;
+      }
       if (!event.target.matches('.ecology-form')) return;
       event.preventDefault();
       event.target.querySelector('[data-ecology-action="forward"]').click();
@@ -498,9 +528,9 @@ const mountPortrait = (() => {
       if (action === 'forward') {
         if (!target.closest('form').reportValidity()) return;
         if (pageIndex < pages.length - 1) pageIndex++;
-        else { screen = 'profile'; manual = null; completed = true; }
+        else { screen = 'gel'; manual = null; }
       }
-      if (action === 'continue') screen = 'next';
+      if (action === 'continue') {persist();location.hash='#microbes';return;}
       if (action === 'profile') screen = 'profile';
       if (location.hash === '#portrait/welcome' && screen !== 'intro') window.history.replaceState(null, '', '#portrait');
       draw(true);

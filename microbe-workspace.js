@@ -125,6 +125,9 @@ const microbeWorkspace = (() => {
     const capable=s.decisions.light===true && s.decisions.context===true;
     const active=Boolean(s.run?.light);
     const a=allocation(s);
+    const sourceCharts = `<section class="mw-source-charts"><h3>趋势与原有菌群</h3><p>2037 情境样本 · 非本轮执行前后测量</p>
+      <div class="two"><section class="mw-panel"><h3>近 7 天代谢趋势</h3>${chart('metabolism',7)}</section>
+      <section class="mw-panel"><h3>原有菌群生态</h3><div class="eco"><div class="ring"><span>示例</span></div><ul><li>核心菌群 <b>48%</b></li><li>协同菌群 <b>30%</b></li><li>其他菌群 <b>22%</b></li></ul></div></section></div></section>`;
     return `<p>当前模式 · <strong>${modes[s.mode].name}</strong></p>
       <ol class="mw-signal">${signals.map((label,i)=>`<li class="${(i<stage&&(active||i===0||i===4))?'mw-lit':''}">
       ${!active&&i>0&&i<4&&s.run?label+' · 未启用':label}</li>`).join('')}</ol>
@@ -138,7 +141,7 @@ const microbeWorkspace = (() => {
       </svg>
       ${resourceBar(a)}
       ${stage===5?`<h3>模拟反馈 · 已完成</h3><p>原有菌群按所选路径参与模拟发酵。${active?'工程菌模拟报告信号已响应，展示 BSH 相关功能。':'工程菌待机，本轮无光控表达。'}</p>
-        ${changes(s)}<p>未满足：${a.unmet.map(r=>r.name).join('、')||'无'}。</p><a class="button primary" href="#archive">查看个人生态档案</a>`:
+        ${active?sourceCharts:''}${changes(s)}<p>未满足：${a.unmet.map(r=>r.name).join('、')||'无'}。</p><a class="button primary" href="#archive">查看个人生态档案</a>`:
         s.run?'<p role="status">协同模拟进行中…</p>':`<div class="mw-actions">${btn('run','授权胶囊光控',1,!capable||s.paused)}${btn('run','仅运行原有菌群',0,s.paused)}</div>
         ${capable?'':'<p>工程菌缺少光控窗口或表达条件，可以回到资源协商调整。</p>'}`}`;
   }

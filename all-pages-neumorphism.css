@@ -1,0 +1,135 @@
+/* Screen surfaces only; specimen artwork retains its print palette. */
+@media screen {
+:root {
+  --neo-bg:#e9ede5;
+  --neo-ink:#293b2f;
+  --neo-muted:#526151;
+  --neo-line:#c7cec0;
+  --neo-out:3px 3px 8px #4b5c411c,-3px -3px 8px #ffffff90;
+  --neo-in:inset 2px 2px 5px #4b5c411c,inset -2px -2px 5px #ffffff90;
+  --bg:var(--neo-bg);
+  --white:var(--neo-bg);
+  --soft:#e2e8da;
+  --ink:var(--neo-ink);
+  --muted:var(--neo-muted);
+  --olive:#506742;
+  --line:var(--neo-line);
+  --eco-bg:var(--neo-bg);
+}
+body {background:var(--neo-bg);color:var(--neo-ink);font-family:system-ui,"Microsoft YaHei",sans-serif;line-height:1.6}
+body .workspace,body main,body .sidebar,body .workspace > header,body footer {background:var(--neo-bg)}
+body .sidebar {border-right:1px solid #d0d7c8}
+body .workspace > header {border-bottom-color:#d0d7c8;box-shadow:0 3px 7px #4b5c4109}
+body h1,body h2,body h3 {text-wrap:balance}
+body .sidebar nav a {border-radius:12px;margin-block:4px}
+body .sidebar nav a[aria-current=page],body .mode-switch,body .sidebar-foot {background:var(--neo-bg);box-shadow:var(--neo-in)}
+body .mode-switch button[aria-pressed=true] {background:var(--neo-bg);box-shadow:var(--neo-out)}
+body .ecology {--eco-bg:var(--neo-bg);--eco-edge:var(--neo-line);--eco-ink:var(--neo-ink);--eco-muted:var(--neo-muted);--eco-green:#506742}
+body :is(.ecology-shell,.ecology-info,.ecology-question,.card,.strip,.chart-card,.archive-panel,.archive-heading,.mw-panel,.mw-references,.mw article,.toy-dialog) {
+  background:var(--neo-bg);border:1px solid #ffffff70;border-radius:18px;box-shadow:var(--neo-out);
+}
+body .ecology-shell {gap:1.25rem;padding:clamp(1rem,3vw,1.8rem)}
+body :is(.ecology-info,.ecology-question) {padding:1rem}
+body :is(.ecology-info,.archive-panel) > :is(.ecology-info,.archive-panel) {box-shadow:none;border-color:var(--neo-line)}
+body .ecology-illustration {background:radial-gradient(ellipse,#dce6cc88,transparent 74%);box-shadow:none}
+body :is(.ecology-note,.ecology-muted,.questionnaire-feedback,.questionnaire-help,.questionnaire-note) {color:var(--neo-muted)}
+body :is(.ecology-note,.questionnaire-feedback) {background:#dfe5d7;border-radius:12px;box-shadow:none}
+body .ecology-warning {background:#f2e3d8;color:#713c26;border:1px solid #d1b39e}
+body :is(.ecology-choices label,.ecology-choices button,.diet-week-grid button,.diet-week-actions button,.diet-option,.questionnaire-option) {
+  background:var(--neo-bg);color:var(--neo-ink);border:1px solid #d0d8c7;box-shadow:var(--neo-out);border-radius:12px;
+}
+body :is(.ecology-choices label:has(input:checked),.ecology-choices button[aria-pressed=true],.diet-week-grid button[aria-pressed=true],.diet-week-actions button[aria-pressed=true],.diet-option[aria-pressed=true]) {
+  background:#dce5d3;box-shadow:var(--neo-in);border-color:#77906a;color:#29432b;font-weight:700;
+}
+body :is(.ecology-input,input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=color]):not([type=file]),textarea,select) {
+  background:#e5eadf;color:var(--neo-ink);border:1px solid var(--neo-line);border-radius:10px;box-shadow:var(--neo-in);
+}
+body :is(button,.button) {
+  background:var(--neo-bg);color:var(--neo-ink);border:1px solid #ffffff80;box-shadow:var(--neo-out);border-radius:12px;min-height:44px;
+  transition:background-color 140ms ease,color 140ms ease,transform 140ms ease;
+}
+body :is(button,.button):not(:disabled):hover {background:#e0e7d8}
+body :is(button,.button):not(:disabled):active {box-shadow:var(--neo-in);transform:translateY(1px)}
+body :is(button.primary,.button.primary,.ecology .primary) {background:#506742;border-color:#506742;color:#fff;box-shadow:2px 3px 6px #3b4d3222}
+body :is(button.primary,.button.primary,.ecology .primary):hover {background:#405536}
+body :is(button,.button):disabled {opacity:.55;box-shadow:none;cursor:not-allowed}
+body :is(button,a,input,textarea,select,summary):focus-visible {outline:3px solid #526e40;outline-offset:3px;scroll-margin-block:7rem}
+body :is(progress,meter,input[type=range]) {accent-color:#627d4c}
+body :is(.ecology-column,.diet-week-grid,.ecology-choices,.diet-week-actions) {gap:.7rem}
+body .diet-diary {background:transparent}
+body :is(.diet-detail-panel,.diet-week,.questionnaire-follow) {background:transparent;border-color:var(--neo-line);border-radius:14px}
+body .diet-hero {padding-bottom:.5rem}
+body .ecology-piece {background:var(--neo-bg);box-shadow:var(--neo-out);border-color:#ffffff80;border-radius:14px}
+body .ecology-piece[aria-pressed=true] {background:#dce5d3;box-shadow:var(--neo-in)}
+body .mw-stage-3 {background:var(--neo-bg);color:var(--neo-ink)}
+body .mw-stage-3 :is(h2,h3) {color:var(--neo-ink)}
+body .mw-stage-3 .mw-signal li:not(.mw-lit) {background:#dfe5d8}
+body .archive-preview {background:#e0e5d9;border-radius:16px;padding:1rem;box-shadow:var(--neo-in)}
+body .archive-actions {gap:.7rem}
+body dialog {background:var(--neo-bg);color:var(--neo-ink);border:1px solid #ffffff90;border-radius:20px;box-shadow:5px 7px 18px #32402b35;max-width:min(94vw,48rem)}
+body dialog::backdrop {background:#27392566}
+body .toy-dialog form {padding:.5rem 0}
+body .toy-count {padding:.5rem;border-bottom:1px solid var(--neo-line);gap:.5rem}
+body .designer {background:var(--neo-bg);border-color:var(--neo-line);box-shadow:0 3px 8px #4b5c4115}
+body .designer-fields {gap:.65rem 1rem}
+body .designer button {min-height:36px}
+body .design-outline {box-shadow:none}
+body .design-outline button {min-height:0;border-radius:2px;box-shadow:none;background:white}
+body :is(.ecology-art,.chart,.mw-flow) {max-width:100%}
+body summary {cursor:pointer;overflow-wrap:anywhere}
+body .demo-pill {color:#41572e;background:#dfe7d2}
+body .view-nav a[aria-current=page] {background:#dfe6d6;box-shadow:var(--neo-in);border-radius:10px}
+body .mw-record-tabs input:checked + label {background:#506742;color:white;box-shadow:var(--neo-in)}
+body .mw-record-tabs label {background:var(--neo-bg);box-shadow:var(--neo-out)}
+body :is(.mw-record-stat,.mw-record-tabs,.mw-timeline) {margin-top:1rem}
+body :is(.ecology-info,.archive-panel,.mw-panel,.card) {min-width:0}
+@media(max-width:600px) {
+  body main {padding-inline:.8rem}
+  body .ecology-shell {padding:1rem;gap:1rem}
+  body .ecology h1 {font-size:clamp(25px,7vw,34px)}
+  body :is(.ecology-actions,.archive-actions) {gap:.65rem}
+  body .ecology-actions > :is(button,.button),body .archive-actions > :is(button,.button) {flex:1 1 135px}
+  body .designer {max-height:45vh;overflow-y:auto}
+  body .toy-dialog {padding:1rem}
+}
+@media(prefers-reduced-motion:reduce) {body * {scroll-behavior:auto;transition:none!important}}
+}
+
+/* Food pieces remain transparent; the detail panel supplies their names. */
+body .ecology-bag .ecology-piece,
+body .ecology-bag .ecology-piece[aria-pressed=true] {background:transparent;border-color:transparent;box-shadow:none;min-width:44px;min-height:64px}
+body .ecology-bag .ecology-piece:hover {background:#ffffff20;box-shadow:none}
+body .ecology-bag .ecology-piece[aria-pressed=true] .ecology-art {filter:drop-shadow(0 3px 3px #46613b55)}
+body .ecology-bag .ecology-piece:focus-visible {outline:2px solid #536747;outline-offset:2px}
+.archive-toolbar {display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px}
+.archive-library {margin:28px 0 36px}
+.archive-library-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.archive-entry {padding:20px;border-radius:16px;background:var(--neo-bg);box-shadow:var(--neo-out);min-width:0}
+.archive-entry h3 {font-size:18px;margin:0 0 8px;overflow-wrap:anywhere}
+.archive-entry p {margin:0 0 16px;color:#4b5f59}
+.archive-entry .archive-actions {gap:8px;margin:0}
+.archive-entry .button {font-size:14px;padding:12px;min-height:44px}
+.archive-entry[aria-current=true] {outline:2px solid #667952;outline-offset:2px}
+.archive-library-note {color:#4b5f59;max-width:70ch}
+@media(max-width:700px){.archive-library-list{grid-template-columns:1fr}.archive-toolbar>.button{flex:1 1 auto}}
+
+.archive-page .archive-heading {scroll-margin-top:80px}
+.archive-toolbar {position:relative;z-index:1}
+
+/* Each visitor's cover keeps its illustration, fingerprint and actions together. */
+body .archive-entry {background:linear-gradient(95deg,#dae5c8 25%,#e3ebcf99 75%),url('microbiome.webp') center right/cover;padding:24px}
+.archive-entry-top,.archive-cover-content {display:flex;align-items:center;justify-content:space-between;gap:20px;min-width:0}
+.archive-entry-top>div,.archive-cover-content>div {min-width:0}
+.archive-entry-top .archive-fingerprint {flex:none;width:90px;height:90px}
+body .archive-entry h3 {font-size:26px;margin:12px 0}
+body .archive-entry p {font-size:14px;color:#314932;overflow-wrap:anywhere}
+body .archive-entry .archive-actions {margin-top:24px;gap:10px}
+body .archive-entry .button {background:#edf1e5eb}
+body .archive-page>.archive-heading {display:block}
+.archive-heading>.archive-actions {margin-top:24px;margin-bottom:0}
+[data-archive-record]:empty {display:none}
+@media(max-width:1050px){.archive-library-list{grid-template-columns:1fr}}
+@media(max-width:480px){body .archive-entry{padding:20px}.archive-entry-top{gap:12px}.archive-entry-top .archive-fingerprint{width:66px;height:66px}.archive-entry .archive-actions>.button{flex:1 1 130px}.archive-cover-content>.archive-fingerprint{width:68px;height:68px}}
+
+body .archive-page .archive-actions .button[aria-current=page] {background:#536747;color:#fff;border-color:#536747;box-shadow:var(--neo-in);font-weight:700}
+body .archive-page .archive-actions .button[aria-current=page]:hover {background:#43573a;color:#fff}

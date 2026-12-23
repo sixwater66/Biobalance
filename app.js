@@ -14,9 +14,9 @@ const icons = {
 };
 const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
 const routes = {
-  home: ['首页', 'home'], microbes: ['微生态协商', 'pulse'], goals: ['目标设置', 'target'], conditions: ['条件反馈', 'sliders'],
+  home: ['首页', 'home'], portrait: ['肠道生态画像', 'leaf'], microbes: ['微生态协商', 'pulse'], goals: ['目标设置', 'target'], conditions: ['条件反馈', 'sliders'],
   execution: ['执行过程', 'pulse'], history: ['效果记录', 'chart'],
-  archive: ['生态档案', 'leaf'], finish: ['结束体验', 'arrow'], exception: ['异常处理', 'help'], privacy: ['数据与隐私', 'shield'], portrait: ['肠道生态画像', 'leaf']
+  archive: ['生态档案', 'leaf'], exception: ['异常处理', 'help'], privacy: ['数据与隐私', 'shield']
 };
 const levels = [
   ['基础维持', '延续当前观察节奏，关注指标的持续变化。', 'leaf'],
@@ -257,9 +257,10 @@ function historyView(view) {
     ${state.stage === 'evaluation' ? card('本轮模拟反馈', `<div class="actions">${button('stable','状态稳定，返回监测','primary')}${button('risk','模拟发现生态异常')}${button('discomfort','报告身体不适')}</div>`) : ''}</div>`;
 }
 function privacy(view) {
-  const current = ['records','service'].includes(view) ? view : 'permissions';
+  const current = ['records','service','negotiation'].includes(view) ? view : 'permissions';
   const intro = head('数据与隐私管理','管理授权范围、授权记录和服务状态。') +
-    subnav('privacy', current, [['permissions','数据授权'],['records','授权记录'],['service','服务管理']]);
+    subnav('privacy', current, [['permissions','数据授权'],['records','授权记录'],['negotiation','协商记录'],['service','服务管理']]);
+  if (current === 'negotiation') return intro + exhibitionArchive.negotiationView(state) + link('microbes','返回微生态工作区');
   if (current === 'records') return intro + card('授权记录',timeline(state.events.filter(event => event.type === '授权'),'暂无授权记录。'));
   if (current === 'service') return intro + card('服务管理', muted('当前服务状态 · ' + stageName()) + (ended() ? '' :
     `<div class="actions">${from('pause') ? button('pause','暂停调节') : ''}${button('exit','退出服务','danger')}</div>`));
@@ -291,9 +292,9 @@ function exception(view) {
 const designer = mountDesigner(main);
 const portrait = mountPortrait(main, render);
 const microbeDesk = microbeWorkspace.mount(main, render);
-const views = { home: view => microbeWorkspace.dashboard() + home(view), microbes: microbeDesk.view, goals, conditions, execution, history: historyView, exception, privacy, portrait: portrait.view, archive: view => exhibitionArchive.view(view, state),
-  finish: () => exhibitionArchive.finish(state) };
+const views = { home: () => microbeWorkspace.dashboard(), microbes: microbeDesk.view, goals, conditions, execution, history: historyView, exception, privacy, portrait: portrait.view, archive: view => exhibitionArchive.view(view, state) };
 function render() {
+  exhibitionArchive.remember(state);
   const [hash, view] = location.hash.slice(1).split('/');
   const shared = hash === 'archive' && location.hash.startsWith('#archive/');
   if (!portrait.isComplete() && hash !== 'portrait' && !shared) {
@@ -301,7 +302,7 @@ function render() {
     location.replace(location.pathname + location.search + entry);
     return;
   }
-  const aliases = { help: 'exception', blueprint: statePages[state.stage] };
+  const aliases = { finish: 'archive', help: 'exception', blueprint: statePages[state.stage] };
   const route = Object.hasOwn(routes, hash) ? hash : (Object.hasOwn(aliases, hash) ? aliases[hash] : 'home');
   document.querySelector('.brand').href = portrait.isComplete() ? '#home' : '#portrait/welcome';
   document.querySelector('#crumb').textContent = routes[route][0];
@@ -314,6 +315,7 @@ function render() {
   main.toggleAttribute('data-personal-output-locked', !shared && !exhibitionArchive.simulationCompleted(state));
   designer.render(route, shared ? 'shared' : view);
   if (route === 'microbes') microbeDesk.tick();
+  if(route==='archive' && view?.startsWith('saved-')) requestAnimationFrame(()=>main.querySelector('.archive-heading')?.scrollIntoView({block:'start'}));
 }
 function revoke() {
   for (const [key] of scopes) state.access[key] = false;
@@ -508,35 +510,34 @@ main.addEventListener('change', event => {
   save('授权范围已更新');
   main.querySelector(`[data-scope="${scope}"]`).focus();
 });
-function resetExperience(restart = false) {
+function resetExperience() {
   if (exhibitionSession.busy) { notice('请等当前导出或打印结束后再结束体验。'); return; }
   dismissDialog = undefined;
   if (dialog.open) dialog.close();
   dialog.replaceChildren();
   clearTimeout(toastTimer);
   document.querySelector('#notice').textContent = '';
+  exhibitionArchive.remember(state);
   exhibitionArchive.clear();
   exhibitionSession.clear();
   state = structuredClone(initial);
   period = 7;
   series = 'metabolism';
   portrait.restore();
-  if (restart) exhibitionSession.start();
   window.history.replaceState(null, '', '#portrait');
   render();
-  if (restart) main.querySelector('[data-ecology-action="start"]')?.click();
   window.scrollTo(0, 0);
 }
 const confirmReset = restart => ask(restart ? '重新开始体验？' : '结束体验并清除数据？',
-  '结束体验后，本次问答与模拟管理数据将被清除。请确认已经保存或打印需要带走的个人档案。',
-  () => resetExperience(restart));
+  '结束体验后，本次问答将被清除。已完成的纪念档案保留在本机最近十份列表中。请保存或打印自己的档案二维码。',
+  () => resetExperience());
 main.addEventListener('exhibition-restart', () => confirmReset(true));
 main.addEventListener('click', event => {
   const action = event.target.closest('[data-experience]')?.dataset.experience;
   if (action === 'end') { exhibitionSession.finish(); confirmReset(false); }
   if (action === 'restart') {
     if (exhibitionSession.current) confirmReset(true);
-    else resetExperience(true);
+    else resetExperience();
   }
 });
 async function restoreExperience() {

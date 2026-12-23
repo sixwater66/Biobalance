@@ -1,0 +1,28 @@
+:root{--preview-bg:#e9ede5;--preview-shadow:9px 9px 20px #c7cec2,-9px -9px 20px #ffffff;--preview-inset:inset 5px 5px 10px #ccd3c7,inset -5px -5px 10px #ffffff}
+body,.workspace,main{background:var(--preview-bg);color:#293c2e}
+.mw > header,.mw-panel,.mw article,.mw-references,.mw-home-hero,.archive-panel,.archive-heading {background:var(--preview-bg);border:1px solid #ffffff70;border-radius:22px;box-shadow:var(--preview-shadow)}
+.mw-home-hero {background:linear-gradient(95deg,#e9ede5 35%,#e9ede511),url('microbiome.webp') right center/cover}
+.mw-sensors,.mw-modes{gap:1.2rem}
+button,.button {border:1px solid #ffffff80;border-radius:14px;box-shadow:5px 5px 10px #c9d0c4,-5px -5px 10px #fff;background:#e9ede5;color:#334d38}
+button:active,button[aria-pressed=true],.mw nav button[aria-current=step]{box-shadow:var(--preview-inset);color:#2d4932;background:#e1e7da}
+button:focus-visible,.button:focus-visible {outline:3px solid #5d784e;outline-offset:3px}
+.mw nav{background:var(--preview-bg);box-shadow:var(--preview-inset);padding:.4rem}
+.mw-stage-3 {color:#293c2e}
+.mw-stage-3 h2,.mw-stage-3 h3 {color:#293c2e}
+.mw-stage-3 .mw-signal li:not(.mw-lit){background:#e0e5db}
+.mw-source-charts {margin:1.4rem 0}
+.mw-source-charts .chart{width:100%;height:auto}
+.mw-source-charts .two {gap:1rem}
+.mw-source-charts .ring{flex-shrink:0}
+#design-outline {cursor:move}
+@media(max-width:600px){.mw-source-charts .two{display:grid;grid-template-columns:1fr}.mw-sensors{gap:.7rem}}
+body {font-family:system-ui,"Microsoft YaHei",sans-serif}
+.mw-dashboard > .mw-sensors {grid-template-columns:repeat(5,minmax(0,1fr))}
+.designing .design-outline {pointer-events:auto;touch-action:none;cursor:move}
+@media(max-width:700px){.mw-dashboard > .mw-sensors {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+:root {--preview-shadow:3px 3px 8px #4b5c411c,-3px -3px 8px #ffffff80;--preview-inset:inset 2px 2px 5px #4b5c411c,inset -2px -2px 5px #ffffff80}
+button,.button {box-shadow:2px 2px 5px #4b5c4118,-2px -2px 5px #ffffff70}
+.mw-source-charts {padding:.5rem 0}
+.mw-source-charts .two {gap:1.2rem}
+.mw-source-charts .mw-panel {padding:1.25rem}

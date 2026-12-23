@@ -4,10 +4,10 @@ const storageKey = 'biobalance-design-v1';
 const blocks = '.page-head, .hero, .card, .strip, .section-head, .chart';
 const legacyCopy = '[data-design-text], h1, h2, .hero-copy p, .page-head p, .card p, .metric-name, summary, .button, button';
 const dimensions = {
-  width: [32, 2400], height: [20, 2400], padding: [0, 160],
-  marginTop: [0, 160], borderRadius: [0, 100], fontSize: [9, 96]
+  shadowStrength: [0, 40], shadowBlur: [0, 40], shadowDistance: [0, 16], width: [32, 2400], height: [20, 2400], padding: [0, 160],
+  left: [-2400, 2400], top: [-2400, 2400], marginTop: [0, 160], borderRadius: [0, 100], fontSize: [9, 96]
 };
-const colors = ['color', 'backgroundColor'];
+const colors = ['color', 'backgroundColor', 'borderColor'];
 const layerActions = {
   'layer-top': ['移到顶层', (_, count) => count - 1],
   'layer-up': ['向上移动一层', index => index + 1],
@@ -65,6 +65,8 @@ function cleanDesign(raw) {
     }
     if (typeof item.image === 'string' && item.image.length < 1800000 &&
         /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(item.image)) patch.image = item.image;
+    if (['solid','transparent'].includes(item.borderMode)) patch.borderMode = item.borderMode;
+    if (['flat','raised','inset'].includes(item.shadowType)) patch.shadowType = item.shadowType;
     if (['cover', 'contain'].includes(item.fill)) patch.fill = item.fill;
     if (Object.keys(patch).length) result[key] = patch;
   }
@@ -107,6 +109,12 @@ return function mountDesigner(main) {
   </div><fieldset disabled><div class="designer-fields">
     <label>文字 <input type="color" data-property="color"></label>
     <label>底色 <input type="color" data-property="backgroundColor"></label>
+    <label>凹凸效果 <select data-property="shadowType"><option value="flat">平面</option><option value="raised">凸起</option><option value="inset">凹陷</option></select></label>
+    <label>阴影强度 % <input type="number" data-property="shadowStrength" min="0" max="40"></label>
+    <label>模糊 px <input type="number" data-property="shadowBlur" min="0" max="40"></label>
+    <label>距离 px <input type="number" data-property="shadowDistance" min="0" max="16"></label>
+    <label>边框颜色 <input type="color" data-property="borderColor"></label>
+    <label>边框显示 <select data-property="borderMode"><option value="solid">显示颜色</option><option value="transparent">透明／无色</option></select></label>
     <label>字号 <input type="number" data-property="fontSize" min="9" max="96"></label>
     <label>内边距 <input type="number" data-property="padding" min="0" max="160"></label>
     <label>上间距 <input type="number" data-property="marginTop" min="0" max="160"></label>
@@ -208,6 +216,20 @@ return function mountDesigner(main) {
     for (const property of Object.keys(dimensions)) {
       if (patch[property] !== undefined) element.style[property] = patch[property] + 'px';
     }
+    if (patch.left !== undefined || patch.top !== undefined) {
+      element.style.position = 'relative';
+    }
+    if (patch.backgroundColor) element.style.backgroundImage = 'none';
+    if (patch.shadowType || ['shadowStrength','shadowBlur','shadowDistance'].some(key => patch[key] !== undefined)) {
+      const mode = patch.shadowType ?? 'raised';
+      const opacity = (patch.shadowStrength ?? 12) / 100;
+      const blur = patch.shadowBlur ?? 8;
+      const distance = patch.shadowDistance ?? 3;
+      const inset = mode === 'inset' ? 'inset ' : '';
+      element.style.boxShadow = mode === 'flat' ? 'none' :
+        inset + distance+'px '+distance+'px '+blur+'px rgba(75,92,65,'+opacity+'), '+
+        inset + -distance+'px '+ -distance+'px '+blur+'px rgba(255,255,255,'+Math.min(.8,opacity*3)+')';
+    }
     if (patch.width !== undefined) {
       element.style.maxWidth = '100%';
       element.style.boxSizing = 'border-box';
@@ -223,6 +245,14 @@ return function mountDesigner(main) {
     }
     for (const property of colors) {
       if (patch[property]) element.style[property] = patch[property];
+    }
+    if (patch.borderMode !== undefined || patch.borderColor !== undefined) {
+      const current = getComputedStyle(element);
+      if (current.borderTopStyle === 'none' || parseFloat(current.borderTopWidth) === 0) {
+        element.style.borderStyle = 'solid';
+        element.style.borderWidth = '1px';
+      }
+      if (patch.borderMode === 'transparent') element.style.borderColor = 'transparent';
     }
     if (element instanceof SVGElement && patch.color) {
       const paint = element.getAttribute('stroke') === 'currentColor' || element.getAttribute('fill') === 'none' ? 'stroke' : 'fill';
@@ -411,6 +441,8 @@ return function mountDesigner(main) {
       for (const input of toolbar.querySelectorAll('[data-property]')) {
         const property = input.dataset.property;
         input.value = draft[selection]?.[property] ?? (colors.includes(property) ? hexColor(computed[property]) :
+          property === 'borderMode' ? 'solid' : property === 'shadowType' ? 'raised' : property === 'shadowStrength' ? 12 :
+          property === 'shadowBlur' ? 8 : property === 'shadowDistance' ? 3 :
           property === 'fill' ? 'cover' : Number.parseFloat(computed[property]) || 0);
       }
     }
@@ -746,16 +778,20 @@ return function mountDesigner(main) {
 
   outline.addEventListener('pointerdown', event => {
     const edge = event.target.dataset.edge;
-    if (!edge || !selected() || event.button !== 0) return;
+    if (!selected() || event.button !== 0) return;
     event.preventDefault();
     const rect = selected().element.getBoundingClientRect();
-    drag = { edge, key: selection, target: selected(), x: event.clientX, y: event.clientY,
+    drag = { edge: edge || 'move', key: selection, target: selected(), x: event.clientX, y: event.clientY,
       width: rect.width, height: rect.height, patch: { ...draft[selection] } };
     event.target.setPointerCapture(event.pointerId);
   });
   outline.addEventListener('pointermove', event => {
     if (!drag) return;
     const { edge, x, y, width, height, target, patch } = drag;
+    if (edge === 'move') {
+      patch.left = Math.round((draft[drag.key]?.left ?? 0) + event.clientX - x);
+      patch.top = Math.round((draft[drag.key]?.top ?? 0) + event.clientY - y);
+    }
     if (edge.includes('w') || edge.includes('e')) {
       patch.width = Math.round(Math.min(2400, Math.max(32, width + (event.clientX - x) * (edge.includes('e') ? 1 : -1))));
     }
